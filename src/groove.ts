@@ -6,6 +6,10 @@ export const ROWS = ["slap", "ghost", "bass"] as const;
 export type Pattern = Record<(typeof ROWS)[number], string>;
 
 export const MAX_NAME = 80;
+/** Tempo range. Out-of-range values are pulled to the nearest limit, both when saving and when reading back. */
+export const BPM_MIN = 40;
+export const BPM_MAX = 300;
+export const clampBpm = (bpm: number) => Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(bpm)));
 export const MAX_DESCRIPTION = 500;
 
 export type GrooveInput = {
@@ -32,7 +36,7 @@ export function parseGroove(body: unknown, steps: Map<string, number>): GrooveIn
   const meter = typeof b.meter === "string" ? b.meter : "";
   const n = steps.get(meter);
   if (!n) return "Unknown bar length.";
-  if (!isInt(b.bpm, 50, 260)) return "Tempo must be a whole number from 50 to 260.";
+  if (typeof b.bpm !== "number" || !Number.isFinite(b.bpm)) return "Tempo must be a number.";
   if (!isInt(b.swing, 0, 100)) return "Swing must be a whole number from 0 to 100.";
   if (typeof b.kit !== "string" || !KITS.includes(b.kit as Kit)) return "Unknown sound set.";
   const p = b.pattern as Record<string, unknown> | undefined;
@@ -46,7 +50,7 @@ export function parseGroove(body: unknown, steps: Map<string, number>): GrooveIn
     pattern[row] = s;
   }
   if (ROWS.every((r) => !/[xX]/.test(pattern[r]))) return "The groove is empty. Add some hits first.";
-  return { name, description, meter, bpm: b.bpm as number, swing: b.swing as number, kit: b.kit as Kit, pattern };
+  return { name, description, meter, bpm: clampBpm(b.bpm), swing: b.swing as number, kit: b.kit as Kit, pattern };
 }
 
 /** Everything except the name and description: two grooves with the same fingerprint sound the same. */
