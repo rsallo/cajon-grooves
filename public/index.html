@@ -219,11 +219,29 @@ const ROWS=[
   {id:'slap',name:'Slap',hint:'top corner',c:'var(--slap)'},
   {id:'ghost',name:'Ghost',hint:'light tap',c:'var(--ghost)'},
   {id:'bass',name:'Bass',hint:'centre, palm',c:'var(--bass)'}];
-const METERS={
-  '44':{steps:16,div:4,acc:[]},
-  '48':{steps:8,div:2,acc:[]},
-  '128':{steps:12,div:3,acc:[]},
-  'bul':{steps:24,div:2,acc:[0,6,12,16,20]}};
+/* Bar lengths come from the server (/api/meters, the meters table). This built-in copy draws the
+   grid straight away and is used offline; the server's list replaces it when it arrives.
+   groups: steps per beat group (each group start is a beat), step_div: steps per tempo beat,
+   accents: accented step indexes, labels: one heading per step. */
+const METER_FALLBACK=[{"id":"44","name":"4/4, sixteenths","short_name":"4/4","groups":[4,4,4,4],"step_div":4,"accents":[],"labels":["1","e","&","a","2","e","&","a","3","e","&","a","4","e","&","a"]},{"id":"48","name":"4/4, eighths","short_name":"4/4 eighths","groups":[2,2,2,2],"step_div":2,"accents":[],"labels":["1","&","2","&","3","&","4","&"]},{"id":"128","name":"12/8, four beats","short_name":"12/8","groups":[3,3,3,3],"step_div":3,"accents":[],"labels":["1","·","·","2","·","·","3","·","·","4","·","·"]},{"id":"bul","name":"12-count compás, eighths","short_name":"12-count compás","groups":[2,2,2,2,2,2,2,2,2,2,2,2],"step_div":2,"accents":[0,6,12,16,20],"labels":["12","&","1","&","2","&","3","&","4","&","5","&","6","&","7","&","8","&","9","&","10","&","11","&"]}];
+let METERS={};
+const escHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function setMeters(list){
+  const next={},order=[];
+  for(const m of list){
+    if(!Array.isArray(m.groups)||!m.groups.length||!(m.step_div>0))continue;
+    const starts=new Set();let s=0;for(const g of m.groups){starts.add(s);s+=g;}
+    /* Swing pairs steps (long-short), so it only makes sense when every beat group has an even number of steps. */
+    const swings=m.step_div%2===0&&m.groups.every(g=>g%2===0);
+    next[m.id]={...m,steps:s,starts,swings,acc:Array.isArray(m.accents)?m.accents:[],labels:Array.isArray(m.labels)?m.labels:[]};
+    order.push(m.id);
+  }
+  if(!Object.keys(next).length)return false;
+  METERS=next;
+  document.getElementById('meter').innerHTML=order.map(id=>METERS[id]).map(m=>`<option value="${escHtml(m.id)}">${escHtml(m.name)} (${m.steps} steps)</option>`).join('');
+  return true;
+}
+setMeters(METER_FALLBACK);
 const PRESETS=[
   {name:'Backbeat',sub:'4/4',meter:'44',bpm:92,swing:0,rows:{
     slap:'....X.......X...',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
@@ -243,21 +261,19 @@ function fromPreset(i){const p=PRESETS[i],m=METERS[p.meter];const g={};for(const
 
 function label(s){
   const m=METERS[cur.meter];
-  if(cur.meter==='bul'){return s%2?'&':String(s===0?12:s/2);}
-  if(s%m.div===0)return String(s/m.div+1);
-  return m.div===4?['','e','&','a'][s%4]:m.div===2?'&':'·';
+  return m.labels[s]??'';
 }
 
 function render(){
   const m=METERS[cur.meter],n=m.steps;
   gridEl.style.setProperty('--n',n);
   let h='<div></div>';
-  for(let s=0;s<n;s++){const bs=s%m.div===0,ac=m.acc.includes(s);h+=`<div class="hd${bs?' bs':''}${ac?' ac':''}">${label(s)}</div>`;}
+  for(let s=0;s<n;s++){const bs=m.starts.has(s),ac=m.acc.includes(s);h+=`<div class="hd${bs?' bs':''}${ac?' ac':''}">${escHtml(label(s))}</div>`;}
   for(const r of ROWS){
     h+=`<button class="lab" style="--c:${r.c}" data-a="${r.id}" aria-label="Hear ${r.name}"><i></i><span><b>${r.name}</b><small>${r.hint}</small></span></button>`;
     for(let s=0;s<n;s++){
       const v=cur.grid[r.id][s];
-      h+=`<button class="c${s%m.div===0?' bs':''}${v===1?' on':v===2?' acc':''}" style="--c:${r.c}" data-r="${r.id}" data-s="${s}" aria-label="${r.name} step ${s+1}"></button>`;
+      h+=`<button class="c${m.starts.has(s)?' bs':''}${v===1?' on':v===2?' acc':''}" style="--c:${r.c}" data-r="${r.id}" data-s="${s}" aria-label="${r.name} step ${s+1}"></button>`;
     }
   }
   gridEl.innerHTML=h;
@@ -269,7 +285,7 @@ function render(){
 function syncControls(){
   $('bpm').value=cur.bpm;$('bpmOut').textContent=cur.bpm;
   $('swing').value=cur.swing;$('swOut').textContent=cur.swing;
-  $('swing').disabled=METERS[cur.meter].div%2!==0;
+  $('swing').disabled=!METERS[cur.meter].swings;
   $('meter').value=cur.meter;
   $('undo').disabled=!hist.length;
   document.querySelectorAll('#presets .chip').forEach((b,i)=>b.setAttribute('aria-pressed',String(cur.preset===i)));
@@ -278,8 +294,8 @@ function syncControls(){
 
 function text(){
   const m=METERS[cur.meter];
-  const head='       '+Array.from({length:m.steps/m.div},(_,b)=>label(b*m.div).padEnd(m.div).slice(0,m.div)).join(' ');
-  const lines=ROWS.map(r=>(r.name+'      ').slice(0,7)+cur.grid[r.id].map((v,s)=>(s&&s%m.div===0?' ':'')+('.xX'[v])).join(''));
+  let st=0;const head='       '+m.groups.map(g=>{const t=label(st).padEnd(g).slice(0,g);st+=g;return t;}).join(' ');
+  const lines=ROWS.map(r=>(r.name+'      ').slice(0,7)+cur.grid[r.id].map((v,s)=>(s&&m.starts.has(s)?' ':'')+('.xX'[v])).join(''));
   $('txt').textContent=[head,...lines].join('\n');
 }
 
@@ -334,8 +350,8 @@ function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
 let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1;
 function dur(s){
-  const m=METERS[cur.meter],base=60/cur.bpm/m.div;
-  if(m.div%2)return base;
+  const m=METERS[cur.meter],base=60/cur.bpm/m.step_div;
+  if(!m.swings)return base;
   const k=cur.swing/300;return s%2?base*(1-k):base*(1+k);
 }
 function schedule(){
@@ -343,7 +359,7 @@ function schedule(){
   while(nextT<ac.currentTime+.12){
     if(step>=m.steps)step=0;
     for(const r of ROWS){const v=cur.grid[r.id][step];if(v)voice(r.id)(nextT,v===2?1:.55);}
-    if($('click').checked&&step%m.div===0)tick(nextT,step===0);
+    if($('click').checked&&m.starts.has(step))tick(nextT,step===0);
     queue.push({s:step,t:nextT});
     nextT+=dur(step);step=(step+1)%m.steps;
   }
@@ -398,10 +414,12 @@ $('meter').onchange=e=>{
   snap();const from=cur.meter,m=METERS[e.target.value];cur.meter=e.target.value;cur.preset=-1;
   for(const r of ROWS){
     const g=cur.grid[r.id];let a;
-    /* Same 4/4 bar at a different resolution: keep each hit on its beat position. */
-    if(from==='44'&&cur.meter==='48')a=g.filter((_,i)=>i%2===0);
-    else if(from==='48'&&cur.meter==='44')a=g.flatMap(v=>[v,0]);
-    else{a=g.slice(0,m.steps);while(a.length<m.steps)a.push(0);}
+    const fm=METERS[from],even=x=>x.groups.every(n=>n===x.groups[0]);
+    if(fm&&fm.groups.length===m.groups.length&&even(fm)&&even(m)){
+      /* Same number of beats at a different resolution: keep each hit on its position in the beat. */
+      const a1=fm.groups[0],a2=m.groups[0];a=Array(m.steps).fill(0);
+      g.forEach((v,i)=>{const pos=(i%a1)/a1*a2;if(v&&Number.isInteger(pos))a[Math.floor(i/a1)*a2+pos]=v;});
+    }else{a=g.slice(0,m.steps);while(a.length<m.steps)a.push(0);}
     cur.grid[r.id]=a;}
   if(playing){step=0;}render();
 };
@@ -443,7 +461,6 @@ function boot(data){
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 /* ---------- saved grooves (needs the app's server: /api/*) ---------- */
 const KIT_LABEL={'cajon':'Cajon','drum-machine':'Drum machine'};
-const METER_LABEL={'44':'4/4','48':'4/4 eighths','128':'12/8','bul':'12-count compás'};
 let mine=[],lastSaved='',signedIn=false;
 const cleanName=s=>s.trim().replace(/\s+/g,' ');
 const payload=()=>({name:cleanName(cur.name),description:cur.desc.trim(),meter:cur.meter,bpm:cur.bpm,swing:cur.swing,kit:cur.kit,
@@ -485,8 +502,9 @@ function linkify(el,text){
   }
 }
 function openGroove(g){
-  snap();
   const m=METERS[g.meter];
+  if(!m){setMsg('This groove uses a bar length this page doesn’t know yet. Reload the page.',true);return;}
+  snap();
   cur={meter:g.meter,bpm:g.bpm,swing:g.swing,kit:g.kit,preset:-1,savedId:g.id,name:g.name,desc:g.description||'',
     grid:Object.fromEntries(ROWS.map(r=>[r.id,parse((g.pattern[r.id]||'').padEnd(m.steps,'.')).slice(0,m.steps)]))};
   step=0;lastSaved=content();hideAsk();setMsg('');render();
@@ -497,7 +515,7 @@ function renderList(){
   for(const g of mine){
     const li=document.createElement('li');li.dataset.id=g.id;
     const b=document.createElement('b');b.textContent=g.name;
-    const meta=document.createElement('span');meta.className='meta';meta.textContent=`${METER_LABEL[g.meter]||g.meter} · ${g.bpm} bpm${g.swing?` · swing ${g.swing}%`:''} · ${KIT_LABEL[g.kit]||g.kit}`;
+    const meta=document.createElement('span');meta.className='meta';meta.textContent=`${METERS[g.meter]?.short_name||g.meter} · ${g.bpm} bpm${g.swing?` · swing ${g.swing}%`:''} · ${KIT_LABEL[g.kit]||g.kit}`;
     const acts=document.createElement('div');acts.className='acts';
     const op=document.createElement('button');op.className='tool';op.type='button';op.textContent='Open';op.onclick=()=>openGroove(g);
     const del=document.createElement('button');del.className='tool';del.type='button';del.textContent='Delete';
@@ -555,7 +573,15 @@ async function doSave(asNew){
   }
   setMsg('Could not save it. Try again.',true);
 }
+/* Swap in the server's bar list; keeps the built-in copy when offline or without the app's server. */
+async function loadMeters(){
+  const r=await api('GET','/api/meters');
+  if(r.status!==200||!Array.isArray(r.data.meters)||!setMeters(r.data.meters))return;
+  if(!METERS[cur.meter]){const kit=cur.kit;cur=fromPreset(presetIx);cur.kit=kit;cur.savedId=0;cur.name='';cur.desc='';}
+  render();
+}
 async function initSaving(){
+  await loadMeters();
   let me;
   try{const r=await api('GET','/api/me');if(r.status!==200||!('user' in r.data))throw 0;me=r.data.user;}
   catch(e){$('offline').hidden=false;$('listCol').hidden=true;$('mine').classList.add('solo');return;}

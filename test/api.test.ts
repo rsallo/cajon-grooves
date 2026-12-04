@@ -1,3 +1,4 @@
+import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
@@ -43,6 +44,28 @@ describe("sign-in", () => {
   it("refuses the groove API when signed out", async () => {
     expect((await worker.fetch(`${BASE}/api/grooves`)).status).toBe(401);
     expect((await worker.fetch(`${BASE}/api/grooves`, json("POST", backbeat))).status).toBe(401);
+  });
+});
+
+describe("meters", () => {
+  it("lists the bar lengths without signing in", async () => {
+    const res = await worker.fetch(`${BASE}/api/meters`);
+    const { meters } = (await res.json()) as { meters: { id: string; groups: number[]; labels: string[] }[] };
+    expect(meters.map((m) => m.id)).toEqual(["44", "48", "128", "bul"]);
+    for (const m of meters) expect(m.labels.length).toBe(m.groups.reduce((a, b) => a + b, 0));
+  });
+
+  it("accepts a bar added as a row, with no code change", async () => {
+    await env.DB.prepare(
+      `INSERT INTO meters (id, name, short_name, groups, step_div, accents, labels, sort_order)
+       VALUES ('78', '7/8', '7/8', '[3,2,2]', 2, '[]', '["1","·","·","2","·","3","·"]', 9)`,
+    ).run();
+    const go = await signIn("seven@example.com");
+    const res = await go(
+      "/api/grooves",
+      json("POST", { ...backbeat, meter: "78", pattern: { slap: "...X.X.", ghost: ".x.....", bass: "X......" } }),
+    );
+    expect(res.status).toBe(201);
   });
 });
 

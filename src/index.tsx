@@ -1,7 +1,7 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import type { AppEnv, User } from "./env";
 import { auth, loadUser } from "./auth";
-import { createGroove, deleteGroove, getGroove, listGrooves, renameGroove, updateGroove, type Conflict, type Groove } from "./db";
+import { createGroove, deleteGroove, getGroove, listGrooves, listMeters, meterSteps, renameGroove, updateGroove, type Conflict, type Groove } from "./db";
 import { MAX_NAME, parseGroove } from "./groove";
 
 const app = new Hono<AppEnv>();
@@ -31,6 +31,12 @@ app.get("/api/me", (c) => {
   return c.json({ user: u ? { email: u.email, name: u.name } : null });
 });
 
+/** Bar lengths are data: public, so the grid can draw bars before (or without) signing in. */
+app.get("/api/meters", async (c) => {
+  c.header("Cache-Control", "public, max-age=300");
+  return c.json({ meters: await listMeters(c.env.DB) });
+});
+
 app.use("/api/grooves", requireApiUser);
 app.use("/api/grooves/*", requireApiUser);
 
@@ -42,14 +48,14 @@ app.get("/api/grooves/:id", async (c) => {
 });
 
 app.post("/api/grooves", async (c) => {
-  const input = parseGroove(await readJson(c.req.raw));
+  const input = parseGroove(await readJson(c.req.raw), await meterSteps(c.env.DB));
   if (typeof input === "string") return c.json({ error: "invalid", message: input }, 400);
   const r = await createGroove(c.env.DB, me(c).id, input);
   return isConflict(r) ? c.json(r, 409) : c.json({ groove: r }, 201);
 });
 
 app.put("/api/grooves/:id", async (c) => {
-  const input = parseGroove(await readJson(c.req.raw));
+  const input = parseGroove(await readJson(c.req.raw), await meterSteps(c.env.DB));
   if (typeof input === "string") return c.json({ error: "invalid", message: input }, 400);
   const r = await updateGroove(c.env.DB, me(c).id, idParam(c.req.param("id")), input);
   if (!r) return c.json({ error: "not_found" }, 404);

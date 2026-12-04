@@ -1,6 +1,31 @@
 import type { User } from "./env";
 import { fingerprint, type GrooveInput, type Pattern } from "./groove";
 
+/** A bar length, described generically so any client can draw it (see migrations/0002_meters.sql). */
+export type Meter = {
+  id: string;
+  name: string;
+  short_name: string;
+  groups: number[];
+  step_div: number;
+  accents: number[];
+  labels: string[];
+};
+
+type MeterRow = Omit<Meter, "groups" | "accents" | "labels"> & { groups: string; accents: string; labels: string };
+
+export async function listMeters(db: D1Database): Promise<Meter[]> {
+  const { results } = await db
+    .prepare("SELECT id, name, short_name, groups, step_div, accents, labels FROM meters ORDER BY sort_order, id")
+    .all<MeterRow>();
+  return results.map((r) => ({ ...r, groups: JSON.parse(r.groups), accents: JSON.parse(r.accents), labels: JSON.parse(r.labels) }));
+}
+
+/** Bar id -> steps per bar, for validating grooves. */
+export async function meterSteps(db: D1Database): Promise<Map<string, number>> {
+  return new Map((await listMeters(db)).map((m) => [m.id, m.groups.reduce((a, b) => a + b, 0)]));
+}
+
 /** Every groove query is scoped to the signed-in user's id. */
 
 export async function upsertUser(db: D1Database, email: string, name: string | null): Promise<User> {
