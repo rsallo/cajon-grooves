@@ -116,6 +116,16 @@ describe("grooves", () => {
     expect((await ana(`/api/grooves/${id}`)).status).toBe(200);
   });
 
+  it("saves a 4/4 eighths groove", async () => {
+    const go = await signIn("eighths@example.com");
+    const res = await go(
+      "/api/grooves",
+      json("POST", { ...backbeat, meter: "48", pattern: { slap: "..X...X.", ghost: ".x.x.x.x", bass: "X...X..." } }),
+    );
+    expect(res.status).toBe(201);
+    expect((await go("/api/grooves", json("POST", { ...backbeat, name: "Wrong", meter: "48" }))).status).toBe(400);
+  });
+
   it("rejects bad grooves with a readable message", async () => {
     const go = await signIn("bad@example.com");
     const cases: [unknown, string][] = [

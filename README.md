@@ -5,7 +5,7 @@ Create, play and save cajon grooves.
 The groove grid (`public/index.html`) is a step sequencer with slap, ghost and bass rows, synthesized with the Web Audio API (no samples):
 
 - Tap a cell once for a hit, twice for an accent, a third time to clear.
-- Tempo, swing, metronome click, undo, and three bar lengths (4/4 sixteenths, 12/8, 12-count compás in eighths).
+- Tempo, swing, metronome click, undo, and four bar lengths (4/4 sixteenths, 4/4 eighths, 12/8, 12-count compás in eighths).
 - Presets: Backbeat, Rumba flamenca, Bulería, Festejo (simplified starting points).
 - A "Sound" switch picks between "Cajon" (synth fitted to a real cajon recording) and "Drum machine" (the original synth sounds).
 - Sign in with Google to save grooves with a name and an optional description (for example the YouTube link it came from), then open, update or delete them.

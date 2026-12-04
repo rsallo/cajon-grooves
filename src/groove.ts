@@ -1,6 +1,6 @@
 /** A groove as the grid page sends it, and its validation. */
 
-export const METERS = { "44": 16, "128": 12, bul: 24 } as const;
+export const METERS = { "44": 16, "48": 8, "128": 12, bul: 24 } as const;
 export type Meter = keyof typeof METERS;
 export const KITS = ["cajon", "drum-machine"] as const;
 export type Kit = (typeof KITS)[number];

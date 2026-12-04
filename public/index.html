@@ -153,6 +153,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <label class="msg" for="meter">Bar</label>
     <select class="tool" id="meter">
       <option value="44">4/4, sixteenths (16 steps)</option>
+      <option value="48">4/4, eighths (8 steps)</option>
       <option value="128">12/8, four beats (12 steps)</option>
       <option value="bul">12-count compás, eighths (24 steps)</option>
     </select>
@@ -220,6 +221,7 @@ const ROWS=[
   {id:'bass',name:'Bass',hint:'centre, palm',c:'var(--bass)'}];
 const METERS={
   '44':{steps:16,div:4,acc:[]},
+  '48':{steps:8,div:2,acc:[]},
   '128':{steps:12,div:3,acc:[]},
   'bul':{steps:24,div:2,acc:[0,6,12,16,20]}};
 const PRESETS=[
@@ -243,7 +245,7 @@ function label(s){
   const m=METERS[cur.meter];
   if(cur.meter==='bul'){return s%2?'&':String(s===0?12:s/2);}
   if(s%m.div===0)return String(s/m.div+1);
-  return m.div===4?['','e','&','a'][s%4]:'·';
+  return m.div===4?['','e','&','a'][s%4]:m.div===2?'&':'·';
 }
 
 function render(){
@@ -393,8 +395,14 @@ $('play').onclick=()=>playing?stop():start();
 $('bpm').oninput=e=>{cur.bpm=+e.target.value;$('bpmOut').textContent=cur.bpm;save();};
 $('swing').oninput=e=>{cur.swing=+e.target.value;$('swOut').textContent=cur.swing;save();};
 $('meter').onchange=e=>{
-  snap();const m=METERS[e.target.value];cur.meter=e.target.value;cur.preset=-1;
-  for(const r of ROWS){const a=cur.grid[r.id].slice(0,m.steps);while(a.length<m.steps)a.push(0);cur.grid[r.id]=a;}
+  snap();const from=cur.meter,m=METERS[e.target.value];cur.meter=e.target.value;cur.preset=-1;
+  for(const r of ROWS){
+    const g=cur.grid[r.id];let a;
+    /* Same 4/4 bar at a different resolution: keep each hit on its beat position. */
+    if(from==='44'&&cur.meter==='48')a=g.filter((_,i)=>i%2===0);
+    else if(from==='48'&&cur.meter==='44')a=g.flatMap(v=>[v,0]);
+    else{a=g.slice(0,m.steps);while(a.length<m.steps)a.push(0);}
+    cur.grid[r.id]=a;}
   if(playing){step=0;}render();
 };
 $('undo').onclick=()=>{if(!hist.length)return;const keep=meta(),prev=JSON.parse(hist.pop());cur=prev;cur.kit=keep.kit;
@@ -435,7 +443,7 @@ function boot(data){
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 /* ---------- saved grooves (needs the app's server: /api/*) ---------- */
 const KIT_LABEL={'cajon':'Cajon','drum-machine':'Drum machine'};
-const METER_LABEL={'44':'4/4','128':'12/8','bul':'12-count compás'};
+const METER_LABEL={'44':'4/4','48':'4/4 eighths','128':'12/8','bul':'12-count compás'};
 let mine=[],lastSaved='',signedIn=false;
 const cleanName=s=>s.trim().replace(/\s+/g,' ');
 const payload=()=>({name:cleanName(cur.name),description:cur.desc.trim(),meter:cur.meter,bpm:cur.bpm,swing:cur.swing,kit:cur.kit,
