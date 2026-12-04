@@ -1,5 +1,5 @@
 import type { User } from "./env";
-import { fingerprint, type GrooveInput, type Pattern } from "./groove";
+import { clampBpm, fingerprint, type GrooveInput, type Pattern } from "./groove";
 
 /** A bar length, described generically so any client can draw it (see migrations/0002_meters.sql). */
 export type Meter = {
@@ -84,7 +84,8 @@ type Row = {
 export type Groove = Omit<Row, "pattern"> & { pattern: Pattern };
 
 const COLS = "id, name, description, meter, bpm, swing, kit, pattern, created_at, updated_at";
-const toGroove = (r: Row): Groove => ({ ...r, pattern: JSON.parse(r.pattern) as Pattern });
+/** The database has no tempo limit, so a stored value outside the range is pulled back into it here too. */
+const toGroove = (r: Row): Groove => ({ ...r, bpm: clampBpm(r.bpm), pattern: JSON.parse(r.pattern) as Pattern });
 
 export async function listGrooves(db: D1Database, userId: number): Promise<Groove[]> {
   const { results } = await db

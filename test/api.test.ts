@@ -164,11 +164,28 @@ describe("grooves", () => {
     expect((await go("/api/grooves", json("POST", { ...backbeat, name: "Wrong", meter: "48" }))).status).toBe(400);
   });
 
+  it("pulls an out-of-range tempo to the nearest limit, on save and on read", async () => {
+    const go = await signIn("tempo@example.com");
+    const save = async (bpm: number, name: string) =>
+      ((await (await go("/api/grooves", json("POST", { ...backbeat, name, bpm }))).json()) as { groove: { id: number; bpm: number } }).groove;
+    expect((await save(400, "Fast")).bpm).toBe(300);
+    expect((await save(10, "Slow")).bpm).toBe(40);
+    expect((await save(92.4, "Round")).bpm).toBe(92);
+    // a value already stored outside the range (no database check) comes back clamped
+    const g = await save(120, "Stored");
+    await env.DB.prepare("UPDATE grooves SET bpm = 999 WHERE id = ?").bind(g.id).run();
+    const back = (await (await go(`/api/grooves/${g.id}`)).json()) as { groove: { bpm: number } };
+    expect(back.groove.bpm).toBe(300);
+    await env.DB.prepare("UPDATE grooves SET bpm = 'fast' WHERE id = ?").bind(g.id).run();
+    const odd = (await (await go(`/api/grooves/${g.id}`)).json()) as { groove: { bpm: number } };
+    expect(odd.groove.bpm).toBe(100);
+  });
+
   it("rejects bad grooves with a readable message", async () => {
     const go = await signIn("bad@example.com");
     const cases: [unknown, string][] = [
       [{ ...backbeat, name: " " }, "name"],
-      [{ ...backbeat, bpm: 400 }, "Tempo"],
+      [{ ...backbeat, bpm: "fast" }, "Tempo"],
       [{ ...backbeat, kit: "tabla" }, "sound set"],
       [{ ...backbeat, pattern: { ...backbeat.pattern, slap: "X" } }, "slap"],
       [{ ...backbeat, pattern: { slap: ".".repeat(16), ghost: ".".repeat(16), bass: ".".repeat(16) } }, "empty"],
