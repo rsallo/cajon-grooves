@@ -18,7 +18,32 @@ export async function listMeters(db: D1Database): Promise<Meter[]> {
   const { results } = await db
     .prepare("SELECT id, name, short_name, groups, step_div, accents, labels FROM meters ORDER BY sort_order, id")
     .all<MeterRow>();
-  return results.map((r) => ({ ...r, groups: JSON.parse(r.groups), accents: JSON.parse(r.accents), labels: JSON.parse(r.labels) }));
+  return results.flatMap((r) => {
+    const m = parseMeter(r);
+    if (!m) console.warn(`Skipping invalid meters row "${r.id}"`);
+    return m ? [m] : [];
+  });
+}
+
+const json = (s: string): unknown => {
+  try {
+    return JSON.parse(s);
+  } catch {
+    return undefined;
+  }
+};
+const isCount = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
+
+/** A hand-written row with bad JSON or inconsistent fields is skipped instead of breaking every request. */
+function parseMeter(r: MeterRow): Meter | null {
+  const groups = json(r.groups),
+    accents = json(r.accents),
+    labels = json(r.labels);
+  if (!Array.isArray(groups) || !groups.length || !groups.every(isCount) || !isCount(r.step_div)) return null;
+  const steps = groups.reduce((a: number, b: number) => a + b, 0);
+  if (!Array.isArray(labels) || labels.length !== steps || !labels.every((l) => typeof l === "string")) return null;
+  if (!Array.isArray(accents) || !accents.every((a) => Number.isInteger(a) && a >= 0 && a < steps)) return null;
+  return { ...r, groups, accents, labels };
 }
 
 /** Bar id -> steps per bar, for validating grooves. */

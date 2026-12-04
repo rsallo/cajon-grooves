@@ -33,7 +33,7 @@ app.get("/api/me", (c) => {
 
 /** Bar lengths are data: public, so the grid can draw bars before (or without) signing in. */
 app.get("/api/meters", async (c) => {
-  c.header("Cache-Control", "public, max-age=300");
+  c.header("Cache-Control", "public, max-age=60");
   return c.json({ meters: await listMeters(c.env.DB) });
 });
 

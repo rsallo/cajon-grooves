@@ -69,6 +69,21 @@ describe("meters", () => {
   });
 });
 
+describe("meters, bad rows", () => {
+  it("skips a broken meters row instead of failing every request", async () => {
+    await env.DB.prepare(
+      `INSERT INTO meters (id, name, short_name, groups, step_div, accents, labels, sort_order)
+       VALUES ('bad', 'Bad', 'Bad', '[3,2,2', 2, '[]', '[]', 10)`,
+    ).run();
+    const res = await worker.fetch(`${BASE}/api/meters`);
+    expect(res.status).toBe(200);
+    const ids = ((await res.json()) as { meters: { id: string }[] }).meters.map((m) => m.id);
+    expect(ids).not.toContain("bad");
+    const go = await signIn("badrow@example.com");
+    expect((await go("/api/grooves", json("POST", backbeat))).status).toBe(201);
+  });
+});
+
 describe("grooves", () => {
   it("saves, lists, opens, updates and deletes a groove", async () => {
     const go = await signIn("crud@example.com");

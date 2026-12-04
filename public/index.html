@@ -257,7 +257,10 @@ const gridEl=$('grid');
 let cur,presetIx=0,hist=[],cells=[],heads=[];
 
 const parse=s=>[...s].map(ch=>ch==='X'?2:ch==='x'?1:0);
-function fromPreset(i){const p=PRESETS[i],m=METERS[p.meter];const g={};for(const r of ROWS)g[r.id]=parse(p.rows[r.id]).slice(0,m.steps);return{meter:p.meter,bpm:p.bpm,swing:p.swing,grid:g,preset:i};}
+/* Pads or trims every row to the bar's step count (e.g. after the server's bar list replaces the built-in one). */
+function fitGrid(c){const n=METERS[c.meter].steps;for(const r of ROWS){const a=(Array.isArray(c.grid[r.id])?c.grid[r.id]:[]).slice(0,n);while(a.length<n)a.push(0);c.grid[r.id]=a;}return c;}
+const firstPreset=()=>Math.max(0,PRESETS.findIndex(p=>METERS[p.meter]));
+function fromPreset(i){if(!METERS[PRESETS[i].meter])i=firstPreset();const p=PRESETS[i],m=METERS[p.meter];if(!m){const id=Object.keys(METERS)[0];return fitGrid({meter:id,bpm:92,swing:0,grid:{},preset:-1});}const g={};for(const r of ROWS)g[r.id]=parse(p.rows[r.id]).slice(0,m.steps);return{meter:p.meter,bpm:p.bpm,swing:p.swing,grid:g,preset:i};}
 
 function label(s){
   const m=METERS[cur.meter];
@@ -299,7 +302,8 @@ function text(){
   $('txt').textContent=[head,...lines].join('\n');
 }
 
-function save(){try{localStorage.setItem('cajon-grid',JSON.stringify(cur));}catch(e){}window.onGrooveChange?.();}
+let pendingSaved=null;
+function save(){if(!pendingSaved){try{localStorage.setItem('cajon-grid',JSON.stringify(cur));}catch(e){}}window.onGrooveChange?.();}
 const meta=()=>({kit:cur.kit,savedId:cur.savedId,name:cur.name,desc:cur.desc});
 function snap(){hist.push(JSON.stringify(cur));if(hist.length>60)hist.shift();}
 
@@ -415,8 +419,8 @@ $('meter').onchange=e=>{
   for(const r of ROWS){
     const g=cur.grid[r.id];let a;
     const fm=METERS[from],even=x=>x.groups.every(n=>n===x.groups[0]);
-    if(fm&&fm.groups.length===m.groups.length&&even(fm)&&even(m)){
-      /* Same number of beats at a different resolution: keep each hit on its position in the beat. */
+    if(fm&&fm.groups.length===m.groups.length&&even(fm)&&even(m)&&(fm.groups[0]%m.groups[0]===0||m.groups[0]%fm.groups[0]===0)){
+      /* Same beats at a finer or coarser resolution (e.g. 4/4 sixteenths <-> eighths): keep each hit on its place in the beat. */
       const a1=fm.groups[0],a2=m.groups[0];a=Array(m.steps).fill(0);
       g.forEach((v,i)=>{const pos=(i%a1)/a1*a2;if(v&&Number.isInteger(pos))a[Math.floor(i/a1)*a2+pos]=v;});
     }else{a=g.slice(0,m.steps);while(a.length<m.steps)a.push(0);}
@@ -444,6 +448,7 @@ document.addEventListener('keydown',e=>{
 $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="false">${p.name}<small>${p.sub}</small></button>`).join('');
 $('presets').addEventListener('click',e=>{
   const b=e.target.closest('[data-p]');if(!b)return;
+  if(!METERS[PRESETS[+b.dataset.p].meter])return;
   snap();const kit=cur.kit;presetIx=+b.dataset.p;cur=fromPreset(presetIx);cur.kit=kit;cur.savedId=0;cur.name='';cur.desc='';step=0;render();
 });
 
@@ -451,8 +456,10 @@ window.claude?.hot?.snapshot?.(()=>cur);
 function boot(data){
   let saved=data&&data.grid?data:null;
   if(!saved){try{saved=JSON.parse(localStorage.getItem('cajon-grid')||'null');}catch(e){}}
-  cur=saved&&METERS[saved.meter]&&saved.grid?saved:fromPreset(0);
-  for(const r of ROWS)if(!Array.isArray(cur.grid[r.id]))cur.grid[r.id]=Array(METERS[cur.meter].steps).fill(0);
+  /* A groove in a bar only the server knows: keep it aside (and don't overwrite it) until the server's list arrives. */
+  if(saved&&saved.grid&&!METERS[saved.meter])pendingSaved=saved;
+  cur=saved&&METERS[saved.meter]&&saved.grid?saved:fromPreset(firstPreset());
+  fitGrid(cur);
   if(cur.preset>=0)presetIx=cur.preset;
   cur.kit=cur.kit==='synth'||cur.kit==='drum-machine'?'drum-machine':'cajon';
   cur.name=cur.name||'';cur.desc=cur.desc||'';if(!(cur.savedId>0))cur.savedId=0;
@@ -468,9 +475,9 @@ const payload=()=>({name:cleanName(cur.name),description:cur.desc.trim(),meter:c
 const contentOf=p=>JSON.stringify([p.meter,p.bpm,p.swing,p.kit,ROWS.map(r=>p.pattern[r.id]),cleanName(p.name),(p.description||'').trim()]);
 const content=()=>contentOf(payload());
 /* Returns status 0 when the server can't be reached, so callers can say so instead of hanging. */
-async function api(method,path,body){
+async function api(method,path,body,fresh){
   let res;
-  try{res=await fetch(path,{method,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});}
+  try{res=await fetch(path,{method,cache:fresh?'reload':'default',headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});}
   catch(e){return{status:0,data:{}};}
   let data=null;try{data=await res.json();}catch(e){}
   return{status:res.status,data:data||{}};
@@ -501,9 +508,10 @@ function linkify(el,text){
     else if(part)el.append(document.createTextNode(part));
   }
 }
-function openGroove(g){
+async function openGroove(g){
+  if(!METERS[g.meter])await loadMeters(true);
   const m=METERS[g.meter];
-  if(!m){setMsg('This groove uses a bar length this page doesn’t know yet. Reload the page.',true);return;}
+  if(!m){setMsg('This groove uses a bar length this page can’t load right now. Try again in a moment.',true);return;}
   snap();
   cur={meter:g.meter,bpm:g.bpm,swing:g.swing,kit:g.kit,preset:-1,savedId:g.id,name:g.name,desc:g.description||'',
     grid:Object.fromEntries(ROWS.map(r=>[r.id,parse((g.pattern[r.id]||'').padEnd(m.steps,'.')).slice(0,m.steps)]))};
@@ -574,16 +582,24 @@ async function doSave(asNew){
   setMsg('Could not save it. Try again.',true);
 }
 /* Swap in the server's bar list; keeps the built-in copy when offline or without the app's server. */
-async function loadMeters(){
-  const r=await api('GET','/api/meters');
-  if(r.status!==200||!Array.isArray(r.data.meters)||!setMeters(r.data.meters))return;
-  if(!METERS[cur.meter]){const kit=cur.kit;cur=fromPreset(presetIx);cur.kit=kit;cur.savedId=0;cur.name='';cur.desc='';}
+async function loadMeters(fresh){
+  const r=await api('GET','/api/meters',undefined,fresh);
+  const ok=r.status===200&&Array.isArray(r.data.meters)&&setMeters(r.data.meters);
+  if(ok){
+    if(pendingSaved&&METERS[pendingSaved.meter])cur=pendingSaved;
+    if(!METERS[cur.meter]){const kit=cur.kit;cur=fromPreset(presetIx);cur.kit=kit;cur.savedId=0;cur.name='';cur.desc='';}
+    fitGrid(cur);
+    document.querySelectorAll('#presets [data-p]').forEach(b=>b.hidden=!METERS[PRESETS[+b.dataset.p].meter]);
+  }
+  pendingSaved=null;
   render();
+  if(signedIn)renderList();
 }
 async function initSaving(){
-  await loadMeters();
+  const meters=loadMeters(),meReq=api('GET','/api/me');
+  await meters;
   let me;
-  try{const r=await api('GET','/api/me');if(r.status!==200||!('user' in r.data))throw 0;me=r.data.user;}
+  try{const r=await meReq;if(r.status!==200||!('user' in r.data))throw 0;me=r.data.user;}
   catch(e){$('offline').hidden=false;$('listCol').hidden=true;$('mine').classList.add('solo');return;}
   if(!me){showSignedOut();return;}
   signedIn=true;$('saveForm').hidden=false;$('who').hidden=false;$('whoName').textContent='Signed in as '+me.email;

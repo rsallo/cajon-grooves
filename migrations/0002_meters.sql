@@ -4,7 +4,7 @@
 --   groups:   how steps group into beats, e.g. [4,4,4,4], or [3,3,2,2,2] for an uneven bar.
 --             Sum = steps per bar. Each group start is a beat (bold heading, metronome click).
 --   step_div: steps per tempo beat (bpm counts these beats). Swing applies when it is even.
---   accents:  step indexes shown as accented counts (e.g. bulería 12, 3, 6, 8, 10).
+--   accents:  step indexes (not count labels) shown as accented counts, e.g. bulería [0,6,12,16,20] = counts 12, 3, 6, 8, 10.
 --   labels:   one heading per step.
 CREATE TABLE meters (
   id TEXT PRIMARY KEY,
