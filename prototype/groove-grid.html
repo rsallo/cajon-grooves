@@ -110,6 +110,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   </div>
 
   <div class="bar" id="presets"></div>
+  <div class="bar" id="kit" style="margin-top:12px"><span class="msg">Sound</span><button class="chip" data-k="match" aria-pressed="false">Matched to recording</button><button class="chip" data-k="synth" aria-pressed="false">Original synth</button></div>
 
   <div class="tapa">
     <span class="screw"></span><span class="screw"></span><span class="screw"></span><span class="screw"></span>
@@ -143,10 +144,11 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
       <div class="row2"><button class="tool" id="copy">Copy text</button><span class="msg" id="copyMsg" aria-live="polite"></span></div>
     </div>
     <div class="panel">
-      <h2>The three strokes</h2>
+      <h2>The four strokes</h2>
       <ul>
         <li><b>Bass</b>: open palm, centre of the plate, low and boomy.</li>
         <li><b>Slap</b>: fingers snap the top corner, bright with snare buzz.</li>
+        <li><b>Tone</b>: flat fingers near the top edge, open and woody.</li>
         <li><b>Ghost</b>: a light fingertip tap that fills the gaps.</li>
       </ul>
       <p class="note">Keys: <kbd>Space</kbd> play/stop, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo. Presets are simplified starting points, not transcriptions of a particular player.</p>
@@ -158,6 +160,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
 {
 const ROWS=[
   {id:'slap',name:'Slap',hint:'top corner',c:'var(--slap)'},
+  {id:'tone',name:'Tone',hint:'edge, open',c:'var(--tone)'},
   {id:'ghost',name:'Ghost',hint:'light tap',c:'var(--ghost)'},
   {id:'bass',name:'Bass',hint:'centre, palm',c:'var(--bass)'}];
 const METERS={
@@ -166,13 +169,13 @@ const METERS={
   'bul':{steps:24,div:2,acc:[0,6,12,16,20]}};
 const PRESETS=[
   {name:'Backbeat',sub:'4/4',meter:'44',bpm:92,swing:0,rows:{
-    slap:'....X.......X...',ghost:'..x...xx...x..xx',bass:'X.......x.x.....'}},
+    slap:'....X.......X...',tone:'................',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
   {name:'Rumba flamenca',sub:'4/4',meter:'44',bpm:104,swing:15,rows:{
-    slap:'....X.......X..x',ghost:'..xx...x.x.x..x.',bass:'X.....x...x.....'}},
+    slap:'....X.......X...',tone:'...x.......x...x',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
   {name:'Bulería',sub:'12 counts',meter:'bul',bpm:210,swing:0,rows:{
-    slap:'......X.....X.x.X...X...',ghost:'..xxx...xx.....x..xx...x',bass:'X.........x...........x.'}},
+    slap:'......X.....X...X...X...',tone:'....x.........x.........',ghost:'..xx....xx.....x..xx...x',bass:'X.........x...........x.'}},
   {name:'Festejo',sub:'12/8',meter:'128',bpm:100,swing:0,rows:{
-    slap:'...Xx....Xx.',ghost:'.xx....xx..x',bass:'X.....x.....'}}];
+    slap:'...X.....X..',tone:'....x.....x.',ghost:'.xx....xx..x',bass:'X.....x.....'}}];
 
 const $=id=>document.getElementById(id);
 const gridEl=$('grid');
@@ -213,6 +216,7 @@ function syncControls(){
   $('meter').value=cur.meter;
   $('undo').disabled=!hist.length;
   document.querySelectorAll('#presets .chip').forEach((b,i)=>b.setAttribute('aria-pressed',String(cur.preset===i)));
+  document.querySelectorAll('#kit .chip').forEach(b=>b.setAttribute('aria-pressed',String(cur.kit===b.dataset.k)));
 }
 
 function text(){
@@ -252,6 +256,22 @@ const VOICE={
   slap:(t,v)=>{osc(t,340,210,.22*v,.06);noise(t,'bandpass',2300,.9,.75*v,.13);noise(t,'highpass',5200,.7,.28*v,.22);},
   ghost:(t,v)=>{noise(t,'bandpass',3300,1.1,.22*v,.045);noise(t,'highpass',6000,.7,.05*v,.06);}
 };
+/* 'Matched' kit: parameters fitted to a reference cajon recording (box modes ~75 and ~121 Hz, no pitch glide) */
+const MP={"bA":0.8,"bTau":0.045,"bHold":0.06,"bM2":0.6,"bH1":0.06,"bH2":0.015,"bClick":2.4,"bHi":0.1,"sA":0.3,"sTau":0.04,"sHold":0.05,"sM2":0.6,"sH1":0.3,"sH2":0.12,"sMid":1.6,"sMidTau":0.022,"sCrk":0.8,"sCrkTau":0.02,"sHi":0.7,"sHiTau":0.018,"gA":0.13,"gTau":0.05,"gHold":0.05,"gM2":0.6,"gH1":0.35,"gH2":0.5,"gMid":0.7,"gMidTau":0.022,"gCrk":0.12,"gCrkTau":0.03,"gHi":0.09,"gHiTau":0.025};
+function makeVoices(ac,master,nbuf){
+  const P=MP;
+  const E=(g,t,peak,tau,att,hold)=>{att=att||.002;hold=hold||0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);if(hold)g.gain.setTargetAtTime(peak*.5,t+att,hold*1.4);g.gain.setTargetAtTime(0,t+att+hold,tau);};
+  const sine=(t,f,peak,tau,hold)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f*1.08,t);o.frequency.exponentialRampToValueAtTime(f,t+.025);E(g,t,peak,tau,.003,hold);o.connect(g);g.connect(master);o.start(t);o.stop(t+(hold||0)+tau*9+.05);};
+  const nz=(t,type,f,q,peak,tau)=>{const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;E(g,t,peak,tau,.001);s.connect(fl);fl.connect(g);g.connect(master);s.start(t,Math.random()*.5);s.stop(t+tau*9+.05);};
+  const body=(t,a,tau,hold,m2,hi)=>{sine(t,75,a,tau,hold);sine(t,121,a*m2,tau*.8,hold*.8);sine(t,113,a*m2*.4,tau*.7);if(hi){sine(t,205,a*hi[0],hi[2]);sine(t,410,a*hi[1],hi[2]*.7);}};
+  return {
+    bass:(t,v)=>{body(t,P.bA*v,P.bTau,P.bHold,P.bM2,[P.bH1,P.bH2,.03]);nz(t,'lowpass',320,.7,P.bClick*v,.015);nz(t,'bandpass',3500,.6,P.bHi*v,.025);},
+    slap:(t,v)=>{body(t,P.sA*v,P.sTau,P.sHold,P.sM2,[P.sH1,P.sH2,.035]);nz(t,'bandpass',380,.7,P.sMid*v,P.sMidTau);nz(t,'bandpass',2000,.7,P.sCrk*v,P.sCrkTau);nz(t,'highpass',5000,.7,P.sHi*v,P.sHiTau);},
+    ghost:(t,v)=>{body(t,P.gA*v,P.gTau,P.gHold,P.gM2,[P.gH1,P.gH2,.04]);nz(t,'bandpass',380,.8,P.gMid*v,P.gMidTau);nz(t,'bandpass',2500,.6,P.gCrk*v,P.gCrkTau);nz(t,'highpass',6000,.7,P.gHi*v,P.gHiTau);}
+  };
+}
+let MV=null;
+const voice=id=>(cur.kit!=='synth'&&id!=='tone')?(MV||(MV=makeVoices(ac,master,nbuf)))[id]:VOICE[id];
 function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
 let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1;
@@ -264,7 +284,7 @@ function schedule(){
   const m=METERS[cur.meter];
   while(nextT<ac.currentTime+.12){
     if(step>=m.steps)step=0;
-    for(const r of ROWS){const v=cur.grid[r.id][step];if(v)VOICE[r.id](nextT,v===2?1:.55);}
+    for(const r of ROWS){const v=cur.grid[r.id][step];if(v)voice(r.id)(nextT,v===2?1:.55);}
     if($('click').checked&&step%m.div===0)tick(nextT,step===0);
     queue.push({s:step,t:nextT});
     nextT+=dur(step);step=(step+1)%m.steps;
@@ -288,7 +308,7 @@ function stop(){
   playing=false;clearInterval(timer);queue=[];show(-1);lastShown=-1;
   $('play').setAttribute('aria-label','Play');$('playIcon').innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
 }
-function audition(id,v){try{initAudio();VOICE[id](ac.currentTime+.01,v===2?1:.6);}catch(e){}}
+function audition(id,v){try{initAudio();voice(id)(ac.currentTime+.01,v===2?1:.6);}catch(e){}}
 
 /* ---------- events ---------- */
 gridEl.addEventListener('click',e=>{
@@ -309,9 +329,10 @@ $('meter').onchange=e=>{
   for(const r of ROWS){const a=cur.grid[r.id].slice(0,m.steps);while(a.length<m.steps)a.push(0);cur.grid[r.id]=a;}
   if(playing){step=0;}render();
 };
-$('undo').onclick=()=>{if(!hist.length)return;cur=JSON.parse(hist.pop());render();};
+$('undo').onclick=()=>{if(!hist.length)return;const kit=cur.kit;cur=JSON.parse(hist.pop());cur.kit=kit;render();};
+$('kit').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;cur.kit=b.dataset.k;syncControls();save();if(!playing)audition('slap',2);});
 $('clear').onclick=()=>{snap();for(const r of ROWS)cur.grid[r.id]=cur.grid[r.id].map(()=>0);cur.preset=-1;render();};
-$('reset').onclick=()=>{snap();cur=fromPreset(presetIx);render();};
+$('reset').onclick=()=>{snap();const kit=cur.kit;cur=fromPreset(presetIx);cur.kit=kit;render();};
 let copyT=0;
 $('copy').onclick=async()=>{
   clearTimeout(copyT);
@@ -327,15 +348,17 @@ document.addEventListener('keydown',e=>{
 $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="false">${p.name}<small>${p.sub}</small></button>`).join('');
 $('presets').addEventListener('click',e=>{
   const b=e.target.closest('[data-p]');if(!b)return;
-  snap();presetIx=+b.dataset.p;cur=fromPreset(presetIx);step=0;render();
+  snap();const kit=cur.kit;presetIx=+b.dataset.p;cur=fromPreset(presetIx);cur.kit=kit;step=0;render();
 });
 
 window.claude?.hot?.snapshot?.(()=>cur);
 function boot(data){
   let saved=data&&data.grid?data:null;
   if(!saved){try{saved=JSON.parse(localStorage.getItem('cajon-grid')||'null');}catch(e){}}
-  cur=saved&&METERS[saved.meter]&&ROWS.every(r=>Array.isArray(saved.grid[r.id]))?saved:fromPreset(0);
+  cur=saved&&METERS[saved.meter]&&saved.grid?saved:fromPreset(0);
+  for(const r of ROWS)if(!Array.isArray(cur.grid[r.id]))cur.grid[r.id]=Array(METERS[cur.meter].steps).fill(0);
   if(cur.preset>=0)presetIx=cur.preset;
+  if(cur.kit!=='synth')cur.kit='match';
   render();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
