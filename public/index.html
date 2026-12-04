@@ -360,9 +360,9 @@ function loadSamples(){
 }
 const playSample=id=>(t,v)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SAMPLE[id];g.gain.value=v;s.connect(g);g.connect(master);s.start(t);};
 const rawVoice=id=>cur.kit==='drum-machine'||id==='tone'?VOICE[id]:SAMPLE[id]?playSample(id):(MV||(MV=makeVoices(ac,master,nbuf)))[id];
-/* Ghosts are light taps: the drum machine's synth ghost is turned down; the recorded ghost is already soft. */
-const ROW_LEVEL={ghost:.6};
-const voice=id=>{const f=rawVoice(id),k=(cur.kit==='drum-machine'?ROW_LEVEL[id]:1)??1;return (t,v)=>f(t,v*k);};
+/* Ghosts are light taps: turned down in both sets (synth ghost to 60%, recorded ghost to 2/3). */
+const ROW_LEVEL={ghost:.6},CAJON_LEVEL={ghost:2/3};
+const voice=id=>{const f=rawVoice(id),k=((cur.kit==='drum-machine'?ROW_LEVEL:CAJON_LEVEL)[id])??1;return (t,v)=>f(t,v*k);};
 function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
 let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1;
