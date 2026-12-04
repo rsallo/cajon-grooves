@@ -30,7 +30,10 @@ fi
 node -e '
   const fs = require("fs"), f = "wrangler.jsonc";
   const src = fs.readFileSync(f, "utf8");
-  const out = src.replace(/("database_id":\s*")[^"]*(")/, `$1${process.argv[1]}$2`);
+  // Newer wrangler versions add their own second binding when creating the database; keep only ours (DB).
+  const out = src
+    .replace(/("database_id":\s*")[^"]*(")/, `$1${process.argv[1]}$2`)
+    .replace(/,\s*\{\s*"binding":\s*"(?!DB")[^"]*",\s*"database_name":\s*"cajon-grooves"[^}]*\}/g, "");
   if (out !== src) { fs.writeFileSync(f, out); console.log("Wrote database_id to wrangler.jsonc"); }
   else console.log("wrangler.jsonc already has this database_id");
 ' "$ID"
