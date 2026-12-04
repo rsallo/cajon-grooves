@@ -5,7 +5,7 @@ Create, play and save cajon grooves.
 The groove grid (`public/index.html`) is a step sequencer with slap, ghost and bass rows, synthesized with the Web Audio API (no samples):
 
 - Tap a cell once for a hit, twice for an accent, a third time to clear.
-- Tempo, swing, metronome click, undo, and three bar lengths (4/4 sixteenths, 12/8, 12-count compás in eighths).
+- Tempo, swing, metronome click, undo, and four bar lengths (4/4 sixteenths, 4/4 eighths, 12/8, 12-count compás in eighths).
 - Presets: Backbeat, Rumba flamenca, Bulería, Festejo (simplified starting points).
 - A "Sound" switch picks between "Cajon" (synth fitted to a real cajon recording) and "Drum machine" (the original synth sounds).
 - Sign in with Google to save grooves with a name and an optional description (for example the YouTube link it came from), then open, update or delete them.
@@ -16,16 +16,33 @@ The groove grid (`public/index.html`) is a step sequencer with slap, ghost and b
 The same infrastructure as [rsallo/kb](https://github.com/rsallo/kb), as a separate app with its own database and sign-in:
 
 - **Hono on Cloudflare Workers.** The grid is a static asset; the Worker serves `/login`, `/auth/*` and a JSON API under `/api/*`.
-- **D1** (`cajon-grooves`) holds `users` and `grooves`. A groove is under 1 KB, so there is no R2 bucket. Every query is scoped to the signed-in user.
+- **D1** (`cajon-grooves`) holds `users`, `grooves` and `meters` (bar lengths). A groove is under 1 KB, so there is no R2 bucket. Every query is scoped to the signed-in user.
 - **Google sign-in** (`@hono/oauth-providers`) and a signed session cookie, copied from kb. Optional `ALLOWED_EMAILS` allow-list.
 
 | Method | Path | Does |
 | --- | --- | --- |
+| GET | `/api/meters` | Bar lengths (public). The page draws its Bar menu, headings and click from these |
 | GET | `/api/me` | Who is signed in (`{ user: null }` when signed out) |
 | GET | `/api/grooves` | Your grooves, by name |
 | POST | `/api/grooves` | Save a new groove. `409 duplicate` or `409 name_taken` with the existing groove |
 | GET / PUT / DELETE | `/api/grooves/:id` | Open, update, delete one of yours |
 | POST | `/api/grooves/:id/rename` | Rename only (`{ name }`) |
+
+### Adding a bar length
+
+Bar lengths are rows in the `meters` table, so adding one needs no code change and no app release: the page (and any future app) loads the list from `/api/meters`. Add it with a migration so every environment gets it, for example `migrations/0003_seven_eight.sql`:
+
+```sql
+INSERT INTO meters (id, name, short_name, groups, step_div, accents, labels, sort_order)
+VALUES ('78', '7/8, eighths', '7/8', '[3,2,2]', 2, '[]', '["1","·","·","2","·","3","·"]', 5);
+```
+
+- `groups`: steps per beat group (each group start is a bold heading and a metronome click). Their sum is the steps per bar.
+- `step_div`: steps per tempo beat, so the bpm counts those beats. Swing is available when it and every group are even.
+- `accents`: step indexes shown as accented counts (bulería: `[0,6,12,16,20]`).
+- `labels`: one heading per step.
+
+Then `npm run db:migrate`. The page also has a built-in copy of the original four bars, used offline.
 
 ## Running it
 

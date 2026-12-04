@@ -1,3 +1,4 @@
+import { env } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
@@ -43,6 +44,43 @@ describe("sign-in", () => {
   it("refuses the groove API when signed out", async () => {
     expect((await worker.fetch(`${BASE}/api/grooves`)).status).toBe(401);
     expect((await worker.fetch(`${BASE}/api/grooves`, json("POST", backbeat))).status).toBe(401);
+  });
+});
+
+describe("meters", () => {
+  it("lists the bar lengths without signing in", async () => {
+    const res = await worker.fetch(`${BASE}/api/meters`);
+    const { meters } = (await res.json()) as { meters: { id: string; groups: number[]; labels: string[] }[] };
+    expect(meters.map((m) => m.id)).toEqual(["44", "48", "128", "bul"]);
+    for (const m of meters) expect(m.labels.length).toBe(m.groups.reduce((a, b) => a + b, 0));
+  });
+
+  it("accepts a bar added as a row, with no code change", async () => {
+    await env.DB.prepare(
+      `INSERT INTO meters (id, name, short_name, groups, step_div, accents, labels, sort_order)
+       VALUES ('78', '7/8', '7/8', '[3,2,2]', 2, '[]', '["1","·","·","2","·","3","·"]', 9)`,
+    ).run();
+    const go = await signIn("seven@example.com");
+    const res = await go(
+      "/api/grooves",
+      json("POST", { ...backbeat, meter: "78", pattern: { slap: "...X.X.", ghost: ".x.....", bass: "X......" } }),
+    );
+    expect(res.status).toBe(201);
+  });
+});
+
+describe("meters, bad rows", () => {
+  it("skips a broken meters row instead of failing every request", async () => {
+    await env.DB.prepare(
+      `INSERT INTO meters (id, name, short_name, groups, step_div, accents, labels, sort_order)
+       VALUES ('bad', 'Bad', 'Bad', '[3,2,2', 2, '[]', '[]', 10)`,
+    ).run();
+    const res = await worker.fetch(`${BASE}/api/meters`);
+    expect(res.status).toBe(200);
+    const ids = ((await res.json()) as { meters: { id: string }[] }).meters.map((m) => m.id);
+    expect(ids).not.toContain("bad");
+    const go = await signIn("badrow@example.com");
+    expect((await go("/api/grooves", json("POST", backbeat))).status).toBe(201);
   });
 });
 
@@ -114,6 +152,16 @@ describe("grooves", () => {
     expect((await ben(`/api/grooves/${id}/rename`, json("POST", { name: "Mine" }))).status).toBe(404);
     expect((await ben(`/api/grooves/${id}`, { method: "DELETE" })).status).toBe(404);
     expect((await ana(`/api/grooves/${id}`)).status).toBe(200);
+  });
+
+  it("saves a 4/4 eighths groove", async () => {
+    const go = await signIn("eighths@example.com");
+    const res = await go(
+      "/api/grooves",
+      json("POST", { ...backbeat, meter: "48", pattern: { slap: "..X...X.", ghost: ".x.x.x.x", bass: "X...X..." } }),
+    );
+    expect(res.status).toBe(201);
+    expect((await go("/api/grooves", json("POST", { ...backbeat, name: "Wrong", meter: "48" }))).status).toBe(400);
   });
 
   it("rejects bad grooves with a readable message", async () => {

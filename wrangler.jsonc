@@ -14,12 +14,6 @@
 			// Set by `npm run setup` (the id printed by `npx wrangler d1 create cajon-grooves`). Not a secret.
 			"database_id": "f9307163-1844-4a77-91e1-5e1922949f56",
 			"migrations_dir": "migrations"
-		},
-		{
-			"binding": "cajon_grooves",
-			"database_name": "cajon-grooves",
-			"database_id": "f9307163-1844-4a77-91e1-5e1922949f56",
-			"remote": true
 		}
 	],
 	"vars": {

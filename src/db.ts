@@ -1,6 +1,56 @@
 import type { User } from "./env";
 import { fingerprint, type GrooveInput, type Pattern } from "./groove";
 
+/** A bar length, described generically so any client can draw it (see migrations/0002_meters.sql). */
+export type Meter = {
+  id: string;
+  name: string;
+  short_name: string;
+  groups: number[];
+  step_div: number;
+  accents: number[];
+  labels: string[];
+};
+
+type MeterRow = Omit<Meter, "groups" | "accents" | "labels"> & { groups: string; accents: string; labels: string };
+
+export async function listMeters(db: D1Database): Promise<Meter[]> {
+  const { results } = await db
+    .prepare("SELECT id, name, short_name, groups, step_div, accents, labels FROM meters ORDER BY sort_order, id")
+    .all<MeterRow>();
+  return results.flatMap((r) => {
+    const m = parseMeter(r);
+    if (!m) console.warn(`Skipping invalid meters row "${r.id}"`);
+    return m ? [m] : [];
+  });
+}
+
+const json = (s: string): unknown => {
+  try {
+    return JSON.parse(s);
+  } catch {
+    return undefined;
+  }
+};
+const isCount = (n: unknown) => Number.isInteger(n) && (n as number) > 0;
+
+/** A hand-written row with bad JSON or inconsistent fields is skipped instead of breaking every request. */
+function parseMeter(r: MeterRow): Meter | null {
+  const groups = json(r.groups),
+    accents = json(r.accents),
+    labels = json(r.labels);
+  if (!Array.isArray(groups) || !groups.length || !groups.every(isCount) || !isCount(r.step_div)) return null;
+  const steps = groups.reduce((a: number, b: number) => a + b, 0);
+  if (!Array.isArray(labels) || labels.length !== steps || !labels.every((l) => typeof l === "string")) return null;
+  if (!Array.isArray(accents) || !accents.every((a) => Number.isInteger(a) && a >= 0 && a < steps)) return null;
+  return { ...r, groups, accents, labels };
+}
+
+/** Bar id -> steps per bar, for validating grooves. */
+export async function meterSteps(db: D1Database): Promise<Map<string, number>> {
+  return new Map((await listMeters(db)).map((m) => [m.id, m.groups.reduce((a, b) => a + b, 0)]));
+}
+
 /** Every groove query is scoped to the signed-in user's id. */
 
 export async function upsertUser(db: D1Database, email: string, name: string | null): Promise<User> {
