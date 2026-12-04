@@ -1,5 +1,6 @@
 /** A groove as the grid page sends it, and its validation. */
 
+/** Bar length id -> number of steps. The database does not restrict this list, so adding a bar here needs no migration. */
 export const METERS = { "44": 16, "48": 8, "128": 12, bul: 24 } as const;
 export type Meter = keyof typeof METERS;
 export const KITS = ["cajon", "drum-machine"] as const;
