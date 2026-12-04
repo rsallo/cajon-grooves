@@ -189,11 +189,10 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 
 let view='tracks',editing=false; /* view: tracks | edit | grooves (grooves = phone tab) */
 let mine=store.get('ab-mine',[]);
-let mix=store.get('ab-mix',{slap:{vol:1,mute:false,solo:false},ghost:{vol:1,mute:false,solo:false},bass:{vol:1,mute:false,solo:false}});
 let hist=[];
 const fromPreset=(p,i)=>({name:p.name,desc:p.desc||'',meter:p.meter,bpm:p.bpm,swing:p.swing,kit:'cajon',grid:Object.fromEntries(ROWS.map(r=>[r.id,parse(p.rows[r.id])])),src:{type:'preset',id:i}});
 let cur=store.get('ab-cur',null);
-if(!cur||!METERS[cur.meter]||!cur.grid)cur=fromPreset(PRESETS[3],3);
+if(!cur||!METERS[cur.meter]||!cur.grid||!cur.src||ROWS.some(r=>!Array.isArray(cur.grid[r.id])))cur=fromPreset(PRESETS[3],3);
 if(cur.src.type!=='mine')cur.desc=PRESETS[cur.src.id]?.desc||'';
 const save=()=>store.set('ab-cur',cur);
 const snap=()=>{hist.push(JSON.stringify(cur));if(hist.length>60)hist.shift();};
@@ -250,8 +249,10 @@ const SAMPLE={},SAMPLE_B64={bass:'UklGRioZAQBXQVZFZm10IBAAAAABAAEARKwAAIhYAQACAB
 function loadSamples(){
   /* Opus first; browsers that can't decode it (older Safari) get the WAV. */
   const bytes=b64=>{const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u.buffer;};
+  /* callback form: older Safari's decodeAudioData returns no promise */
+  const dec=b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no));
   for(const id in SAMPLE_B64)
-    ac.decodeAudioData(bytes(OPUS_B64[id])).catch(()=>ac.decodeAudioData(bytes(SAMPLE_B64[id]))).then(buf=>{SAMPLE[id]=buf;}).catch(()=>{});
+    dec(bytes(OPUS_B64[id])).catch(()=>dec(bytes(SAMPLE_B64[id]))).then(buf=>{SAMPLE[id]=buf;}).catch(()=>{});
 }
 const playSample=id=>(t,v)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SAMPLE[id];g.gain.value=v;s.connect(g);g.connect(master);s.start(t);};
 const rawVoice=id=>cur.kit==='synth'||id==='tone'?VOICE[id]:SAMPLE[id]?playSample(id):(MV||(MV=makeVoices(ac,master,nbuf)))[id];
@@ -261,7 +262,7 @@ const voice=id=>{const f=rawVoice(id),k=(cur.kit==='synth'?ROW_LEVEL:SAMPLE[id]?
 function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
 /* per-row volume, mute and solo */
-function rowGain(id){return 1;const anySolo=ROWS.some(r=>mix[r.id].solo),m=mix[id];if(anySolo)return m.solo?m.vol:0;return m.mute?0:m.vol;}
+function rowGain(){return 1;}
 let clickOn=store.get('ab-click',false);
 let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1,anchorQ=[];
 const swings=m=>m.div%2===0;
@@ -317,7 +318,7 @@ function changeMeter(id){
   cur.meter=id;cur.grid=g;if(!swings(m))cur.swing=0;step=0;changed();
 }
 function changed(){if(cur.src.type==='preset')cur.src={type:'edited',id:cur.src.id};save();render();}
-function undo(){if(!hist.length)return;cur=JSON.parse(hist.pop());save();render();}
+function undo(){if(!hist.length)return;cur=JSON.parse(hist.pop());save();renderLib();render();}
 function openItem(kind,i){
   snap();
   if(kind==='preset')cur=fromPreset(PRESETS[i],i);
@@ -333,6 +334,8 @@ function openSave(){
   $('sDesc').value=cur.desc||'';$('saveUpd').hidden=cur.src.type!=='mine';$('saveNew').classList.toggle('solid',cur.src.type!=='mine');
   $('saveDlg').showModal();
 }
+/* Enter in the name field picks the main action, not Cancel (the first button) */
+$('sName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$(cur.src.type==='mine'?'saveUpd':'saveNew').click();}});
 $('saveDlg').addEventListener('close',()=>{
   const how=$('saveDlg').returnValue;if(how!=='save'&&how!=='new')return;
   const name=$('sName').value.trim().replace(/\s+/g,' ');if(!name)return;
@@ -376,7 +379,7 @@ function renderA(){
   const col=s=>2+s+Math.floor(s/m.div),pos=(s,row)=>`grid-column:${col(s)};grid-row:${row}`;
   const tracks='var(--lw) '+Array.from({length:m.steps},(_,s)=>(s>0&&s%m.div===0?'0px ':'')+'minmax(0,1fr)').join(' ');
   const head=`<div style="grid-column:1;grid-row:1"></div>`+m.labels.map((l,s)=>`<div style="${pos(s,1)}" class="gh${s%m.div===0?' beat':''}${isBeat(m,s)?' bs':''}${m.acc.includes(s)?' ac':''}" data-c="${s}">${esc(l)}</div>`).join('');
-  const body=ROWS.map((r,ri)=>`<div class="gl" style="grid-column:1;grid-row:${ri+2}"><span class="dot" style="background:${r.hex}"></span><span><b>${r.name}</b>${mix[r.id].mute||(ROWS.some(x=>mix[x.id].solo)&&!mix[r.id].solo)?'<small>muted</small>':''}</span></div>`+cur.grid[r.id].map((v,s)=>{
+  const body=ROWS.map((r,ri)=>`<div class="gl" style="grid-column:1;grid-row:${ri+2}"><span class="dot" style="background:${r.hex}"></span><span><b>${r.name}</b></span></div>`+cur.grid[r.id].map((v,s)=>{
       const st=`--c:${r.hex};${pos(s,ri+2)}`,cls=`gc${v===1?' on':v===2?' acc':''}${isBeat(m,s)?' bs':''}`;
       return editing?`<button class="${cls}" style="${st}" data-cell="${r.id}:${s}" aria-label="${r.name} ${m.labels[s]}, ${['off','hit','accent'][v]}"></button>`:`<span class="${cls}" style="${st}"></span>`;}).join('')).join('');
   const gridHtml=`<div class="tapa"><div class="gridA" style="grid-template-columns:${tracks};column-gap:${m.steps>16?2:m.steps>8?3:4}px">${head}${body}</div>${editing?'<p class="tiny" style="margin:10px 0 0;color:rgba(241,223,187,.7)">Tap a step: 1 tap hit, 2 taps accent, 3rd tap clears.</p>':''}</div>`;
@@ -418,8 +421,6 @@ document.addEventListener('click',e=>{
   else if(d.tab){view=d.tab;editing=view==='edit';render();window.scrollTo(0,0);}
   else if('stop' in d){if(playing)stop();}
   else if('swingcycle' in d){const o=[0,10,15,20,30,40,50];cur.swing=o[(o.indexOf(+cur.swing)+1)%o.length];save();render();}
-  else if(d.mute){mix[d.mute].mute=!mix[d.mute].mute;store.set('ab-mix',mix);render();}
-  else if(d.solo){mix[d.solo].solo=!mix[d.solo].solo;store.set('ab-mix',mix);render();}
   else if(d.kit){cur.kit=d.kit;save();render();if(!playing)audition('slap',2);}
   else if('click' in d){clickOn=!clickOn;store.set('ab-click',clickOn);render();}
   else if(d.bpmstep)setBpm(cur.bpm+ +d.bpmstep);
@@ -430,15 +431,14 @@ document.addEventListener('click',e=>{
   else if(d.open){const [k,i]=d.open.split(':');openItem(k,+i);}
 });
 document.addEventListener('input',e=>{const t=e.target;
-  if(t.dataset.vol){mix[t.dataset.vol].vol=+t.value/100;t.style.setProperty('--p',t.value+'%');store.set('ab-mix',mix);}
-  else if('bpmr' in t.dataset)setBpm(+t.value);
+  if('bpmr' in t.dataset)setBpm(+t.value);
 });
 document.addEventListener('change',e=>{const t=e.target;
   if('meter' in t.dataset)changeMeter(t.value);
   else if('swing' in t.dataset){cur.swing=+t.value;save();render();}
 });
 document.addEventListener('keydown',e=>{
-  if(e.target.closest('input,select,textarea,button,a,dialog'))return;
+  if(e.target.closest('input,select,textarea,dialog'))return;
   if(e.code==='Space'){e.preventDefault();toggle();}
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();}
 });
