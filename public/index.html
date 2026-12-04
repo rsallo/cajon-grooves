@@ -208,7 +208,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 /* ---------- the open groove ----------
    cur.src says where it came from: {type:'preset',name}, {type:'mine',id} (saved on the server) or {type:'new'}. */
-const fromPreset=p=>({name:p.name,desc:'',meter:p.meter,bpm:p.bpm,swing:p.swing,kit:'cajon',grid:Object.fromEntries(ROWS.map(r=>[r.id,parse(p.rows[r.id])])),src:{type:'preset',name:p.name}});
+const fromPreset=(p,kit)=>({name:p.name,desc:'',meter:p.meter,bpm:p.bpm,swing:p.swing,kit:kit||'cajon',grid:Object.fromEntries(ROWS.map(r=>[r.id,parse(p.rows[r.id])])),src:{type:'preset',name:p.name}});
 const fromSaved=g=>{const n=METERS[g.meter]?.steps||0;return{name:g.name,desc:g.description||'',meter:g.meter,bpm:clampBpm(g.bpm),swing:g.swing,kit:g.kit==='drum-machine'?'drum-machine':'cajon',
   grid:Object.fromEntries(ROWS.map(r=>[r.id,fit(parse(g.pattern?.[r.id]),n)])),src:{type:'mine',id:g.id}};};
 const valid=c=>c&&c.grid&&c.src&&METERS[c.meter]&&!(c.src.type==='preset'&&!PRESETS.some(p=>p.name===c.src.name&&p.meter===c.meter));
@@ -338,16 +338,17 @@ let starting=false;
 async function start(){
   if(starting)return;
   try{initAudio();}catch(e){toast('Audio is not available in this browser');return;}
-  starting=true;await samplesReady();starting=false;
-  if(playing)return;
+  starting=true;syncPlay();await samplesReady();
+  if(!starting||playing)return; /* stopped while the samples loaded */
+  starting=false;
   playing=true;step=0;queue=[];nextT=ac.currentTime+.08;schedule();timer=setInterval(schedule,25);requestAnimationFrame(frame);syncPlay();
 }
-function stop(){playing=false;clearInterval(timer);queue=[];show(-1);syncPlay();}
-const toggle=()=>playing?stop():start();
+function stop(){starting=false;playing=false;clearInterval(timer);queue=[];show(-1);syncPlay();}
+const toggle=()=>playing||starting?stop():start();
 async function audition(id,v){try{initAudio();await samplesReady();voice(id)(ac.currentTime+.01,v===2?1:.6);}catch(e){}}
 const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
 const STOP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>'; /* play/stop is one button */
-function syncPlay(){document.querySelectorAll('[data-play]').forEach(b=>{b.innerHTML=playing?STOP:PLAY;b.setAttribute('aria-label',playing?'Stop':'Play');});}
+function syncPlay(){document.querySelectorAll('[data-play]').forEach(b=>{const on=playing||starting;b.innerHTML=on?STOP:PLAY;b.setAttribute('aria-label',on?'Stop':'Play');});}
 
 /* ---------- edits ---------- */
 function setBpm(v){cur.bpm=clampBpm(v);save();syncDirty();document.querySelectorAll('[data-bpm]').forEach(e=>e.textContent=cur.bpm);document.querySelectorAll('[data-bpmr]').forEach(r=>{if(+r.value!==cur.bpm)r.value=cur.bpm;r.style.setProperty('--p',(cur.bpm-BPM_MIN)/(BPM_MAX-BPM_MIN)*100+'%');});}
@@ -365,19 +366,25 @@ function changeMeter(id){
     cur.grid[r.id]=a;}
   cur.meter=id;if(!m.swings)cur.swing=0;step=0;changed();
 }
-function changed(){save();render();}
+function changed(){pendingCur=null;save();render();}
 function undo(){if(!hist.length)return;const s=JSON.parse(hist.pop());cur=s.cur;base=s.base;save();renderLib();render();}
 /* a newly opened groove always starts on beat 1, even mid-playback */
 function restartBar(){step=0;if(playing){queue=[];nextT=ac.currentTime+.06;}}
 function openGroove(next){
   const lost=dirty()?cur.name:null;
-  snap();cur=next;restartBar();
+  pendingCur=null;snap();cur=next;restartBar();
   setBase();view=editing?'edit':'tracks';renderLib();render();window.scrollTo(0,0);
   if(lost)toast(`Unsaved changes to “${lost}” discarded.`,true);
 }
 function openItem(kind,i){
-  if(kind==='preset')openGroove(fromPreset(PRESETS[i]));
-  else{const g=mine[i];if(!g)return;if(!METERS[g.meter]){toast('This groove uses a bar length this page can’t load right now.');return;}openGroove(fromSaved(g));}
+  if(kind==='preset')openGroove(fromPreset(PRESETS[i],cur.kit)); /* keep the chosen sound */
+  else openMine(mine[i]);
+}
+async function openMine(g){
+  if(!g)return;
+  if(!METERS[g.meter])await loadMeters(true); /* a bar added after this page loaded */
+  if(!METERS[g.meter]){toast('This groove uses a bar length this page can’t load right now.');return;}
+  openGroove(fromSaved(g));
 }
 function newGroove(){
   const m=METERS[cur.meter];
@@ -408,22 +415,27 @@ async function loadList(){
   if(cur.src.type==='mine'&&!mine.some(g=>g.id===cur.src.id)){cur.src={type:'new'};base.src=cur.src;save();}
   renderLib();if(view==='grooves')render();
 }
-function signedOut(){account={state:'out'};mine=[];if(cur.src.type==='mine'){cur.src={type:'new'};base.src=cur.src;save();}renderLib();render();}
+/* the open groove keeps its link to the saved copy: saving after signing in again still updates it */
+function signedOut(){account={state:'out'};mine=[];renderLib();render();}
+const sortMine=()=>mine.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
 function afterSave(g,msg){
   const i=mine.findIndex(x=>x.id===g.id);if(i>=0)mine[i]=g;else mine.push(g);
-  mine.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+  sortMine();
   cur.src={type:'mine',id:g.id};cur.name=g.name;cur.desc=g.description||'';cur.bpm=clampBpm(g.bpm);
   setBase();hist=[];renderLib();render();toast(msg);
 }
 function ask(text,yes,no){
   $('askText').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=no;$('askDlg').returnValue='';$('askDlg').showModal();
-  return new Promise(ok=>$('askDlg').addEventListener('close',()=>ok($('askDlg').returnValue==='yes'),{once:true}));
+  /* 'yes', 'no', or '' when dismissed with Escape */
+  return new Promise(ok=>$('askDlg').addEventListener('close',()=>ok($('askDlg').returnValue),{once:true}));
 }
 /* the same groove is already saved under another name: offer to rename that one, or open it */
 async function onDuplicate(x,body,editingSaved){
   const old=mine.find(g=>g.id===x.id);
-  if(editingSaved){if(await ask(`“${x.name}” is already saved with exactly this groove.`,`Open “${x.name}”`,'Keep editing')&&old)openGroove(fromSaved(old));return;}
-  if(await ask(`This groove is already saved as “${x.name}”.`,`Rename it to “${body.name}”`,`Keep “${x.name}”`)){
+  if(editingSaved){if(await ask(`“${x.name}” is already saved with exactly this groove.`,`Open “${x.name}”`,'Keep editing')==='yes'&&old)openGroove(fromSaved(old));return;}
+  const a=await ask(`This groove is already saved as “${x.name}”.`,`Rename it to “${body.name}”`,`Keep “${x.name}”`);
+  if(!a)return;
+  if(a==='yes'){
     const r=await api('PUT',`/api/grooves/${x.id}`,{...body,description:body.description||old?.description||''});
     if(r.status===200){if(cur.src.type!=='mine')snap();afterSave(r.data.groove,`Renamed to “${r.data.groove.name}”`);}
     else toast(r.status===409?`You already have a groove called “${r.data.existing.name}”.`:failMsg(r));
@@ -432,7 +444,7 @@ async function onDuplicate(x,body,editingSaved){
 /* Save: one of my grooves is updated in place; a preset or a new groove needs a name, so it asks */
 async function saveClick(){
   if(account.state==='offline'){toast('Saving works when the app runs on its server.');return;}
-  if(account.state!=='in'){if(await ask('Sign in with Google to save your grooves and open them on any device. What you have open stays here.','Sign in','Not now'))location.href='/login?next=/';return;}
+  if(account.state!=='in'){if('yes'===await ask('Sign in with Google to save your grooves and open them on any device. What you have open stays here.','Sign in','Not now'))location.href='/login?next=/';return;}
   if(cur.src.type!=='mine'){openSave('new');return;}
   const body=payload(cur),r=await api('PUT',`/api/grooves/${cur.src.id}`,body);
   if(r.status===200){afterSave(r.data.groove,'Saved');return;}
@@ -456,11 +468,14 @@ $('sName').addEventListener('input',()=>{$('sErr').textContent='';});
 $('sName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('saveForm').requestSubmit();}});
 $('saveForm').addEventListener('submit',async e=>{
   e.preventDefault();
+  if($('sOk').disabled)return; /* a save is already on its way */
   const name=cleanName($('sName').value),desc=$('sDesc').value.trim();
   if(!name){$('sErr').textContent='Give the groove a name.';$('sName').focus();return;}
   const details=saveMode==='details'&&cur.src.type==='mine';
   /* details change only the name and notes: send the saved version's pattern, not unsaved edits */
-  const body=details?payload(base,name,desc):payload(cur,name,desc);
+  const saved=details&&mine.find(g=>g.id===cur.src.id);
+  if(details&&!saved){$('sErr').textContent='That groove was deleted.';return;}
+  const body=details?payload(fromSaved(saved),name,desc):payload(cur,name,desc);
   $('sOk').disabled=true;$('sErr').textContent='Saving…';
   const r=details?await api('PUT',`/api/grooves/${cur.src.id}`,body):await api('POST','/api/grooves',body);
   $('sOk').disabled=false;$('sErr').textContent='';
@@ -468,7 +483,7 @@ $('saveForm').addEventListener('submit',async e=>{
     $('saveDlg').close();
     if(details){
       /* only the name and notes changed: unsaved pattern edits stay unsaved */
-      const g=r.data.groove,i=mine.findIndex(x=>x.id===g.id);if(i>=0)mine[i]=g;
+      const g=r.data.groove,i=mine.findIndex(x=>x.id===g.id);if(i>=0)mine[i]=g;sortMine();
       cur.name=base.name=g.name;cur.desc=base.desc=g.description||'';save();renderLib();render();toast('Updated');
     }
     else afterSave(r.data.groove,'Saved to My grooves');
@@ -587,15 +602,15 @@ document.addEventListener('change',e=>{const t=e.target;
 });
 document.addEventListener('keydown',e=>{
   if(e.target.closest('input,select,textarea,dialog'))return;
-  if(e.code==='Space'){e.preventDefault();toggle();}
+  if(e.code==='Space'){if(e.target.closest('button,a'))return; /* Space presses a focused button */e.preventDefault();toggle();}
   else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();}
 });
 
 /* ---------- start ---------- */
 renderLib();render();
 /* Swap in the server's bar list; keeps the built-in copy when offline or without the app's server. */
-async function loadMeters(){
-  const r=await api('GET','/api/meters');
+async function loadMeters(fresh){
+  const r=await api('GET','/api/meters',undefined,fresh);
   if(r.status===200&&Array.isArray(r.data.meters)&&setMeters(r.data.meters)){
     if(pendingCur&&METERS[pendingCur.cur.meter])({cur,base}=pendingCur);
     pendingCur=null;checkCur();save();renderLib();render();
@@ -605,7 +620,7 @@ async function loadMeters(){
   const meReq=api('GET','/api/me');
   await loadMeters();
   const r=await meReq;
-  if(r.status!==200||!('user' in r.data)){account={state:'offline'};if(cur.src.type==='mine'){cur.src={type:'new'};base.src=cur.src;}renderLib();render();return;}
+  if(r.status!==200||!('user' in r.data)){account={state:'offline'};renderLib();render();return;}
   if(!r.data.user){signedOut();return;}
   account={state:'in',email:r.data.user.email};
   await loadList();
