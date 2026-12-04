@@ -247,12 +247,11 @@ const PRESETS=[
     slap:'....X.......X...',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
   {name:'Rumba flamenca',sub:'4/4',meter:'44',bpm:104,swing:15,rows:{
     slap:'....X.......X..x',ghost:'..xx...x.x.x..x.',bass:'X.....x...x.....'}},
-  {name:'Bulería',sub:'12 counts',meter:'bul',bpm:210,swing:0,rows:{
-    slap:'......X.....X.x.X...X...',ghost:'..xxx...xx.....x..xx...x',bass:'X.........x...........x.'}},
-  {name:'Festejo',sub:'12/8',meter:'128',bpm:100,swing:0,rows:{
-    slap:'...Xx....Xx.',ghost:'.xx....xx..x',bass:'X.....x.....'}},
   {name:'Pop rumba',sub:'4/4 8ths',meter:'48',bpm:116,swing:20,rows:{
-    slap:'..X...X.',ghost:'.x..x..x',bass:'X..x.x..'}}];
+    slap:'..X...X.',ghost:'.x..x..x',bass:'X..x.x..'}},
+  /* Accents on 1, 2& and 4 (3+3+2 eighths). */
+  {name:'Rumba catalana',sub:'4/4 8ths',meter:'48',bpm:112,swing:10,rows:{
+    slap:'...X..X.',ghost:'.xx..x.x',bass:'X...x...'}}];
 
 const $=id=>document.getElementById(id);
 const gridEl=$('grid');
@@ -262,7 +261,14 @@ const parse=s=>[...s].map(ch=>ch==='X'?2:ch==='x'?1:0);
 /* Pads or trims every row to the bar's step count (e.g. after the server's bar list replaces the built-in one). */
 function fitGrid(c){const n=METERS[c.meter].steps;for(const r of ROWS){const a=(Array.isArray(c.grid[r.id])?c.grid[r.id]:[]).slice(0,n);while(a.length<n)a.push(0);c.grid[r.id]=a;}return c;}
 const firstPreset=()=>Math.max(0,PRESETS.findIndex(p=>METERS[p.meter]));
-function fromPreset(i){if(!METERS[PRESETS[i].meter])i=firstPreset();const p=PRESETS[i],m=METERS[p.meter];if(!m){const id=Object.keys(METERS)[0];return fitGrid({meter:id,bpm:92,swing:0,grid:{},preset:-1});}const g={};for(const r of ROWS)g[r.id]=parse(p.rows[r.id]).slice(0,m.steps);return{meter:p.meter,bpm:p.bpm,swing:p.swing,grid:g,preset:i};}
+function fromPreset(i){if(!METERS[PRESETS[i].meter])i=firstPreset();const p=PRESETS[i],m=METERS[p.meter];if(!m){const id=Object.keys(METERS)[0];return fitGrid({meter:id,bpm:92,swing:0,grid:{},preset:-1});}const g={};for(const r of ROWS)g[r.id]=parse(p.rows[r.id]).slice(0,m.steps);return{meter:p.meter,bpm:p.bpm,swing:p.swing,grid:g,preset:i,presetName:p.name};}
+/* Saves name their preset; older saves only stored its index in the old preset order. Unknown names clear it. */
+const OLD_PRESET_ORDER=['Backbeat','Rumba flamenca','Bulería','Festejo','Pop rumba'];
+function resolvePreset(c){
+  const name=c.preset>=0?(c.presetName??OLD_PRESET_ORDER[c.preset]):null;
+  c.preset=PRESETS.findIndex(p=>p.name===name&&p.meter===c.meter);
+  if(c.preset>=0){c.presetName=name;presetIx=c.preset;}else delete c.presetName;
+}
 
 function label(s){
   const m=METERS[cur.meter];
@@ -356,9 +362,11 @@ let MV=null;
    If they can't load, the fitted synth above plays instead and the next Play retries. */
 const SAMPLE={};let samplesP=null;
 function loadSamples(){
+  /* Opus (.ogg, ~8 KB each) first; only if the browser can't decode it (older Safari) fetch the .wav. */
+  const bytes=f=>fetch(`/sounds/${f}`).then(r=>{if(!r.ok)throw new Error(`${f}: HTTP ${r.status}`);return r.arrayBuffer();});
+  const get=f=>bytes(f).then(b=>ac.decodeAudioData(b));
   samplesP??=Promise.all(['bass','slap','ghost'].map(id=>
-    fetch(`/sounds/${id}.wav`).then(r=>{if(!r.ok)throw new Error(`${id}.wav: HTTP ${r.status}`);return r.arrayBuffer();})
-      .then(b=>ac.decodeAudioData(b)).then(buf=>{SAMPLE[id]=buf;})))
+    bytes(`${id}.ogg`).then(b=>ac.decodeAudioData(b).catch(()=>get(`${id}.wav`))).then(buf=>{SAMPLE[id]=buf;})))
     .catch(e=>{console.warn('Cajon samples did not load; using the synth.',e);samplesP=null;});
   return samplesP;
 }
@@ -481,7 +489,7 @@ function boot(data){
   if(saved&&saved.grid&&!METERS[saved.meter])pendingSaved=saved;
   cur=saved&&METERS[saved.meter]&&saved.grid?saved:fromPreset(firstPreset());
   fitGrid(cur);
-  if(cur.preset>=0)presetIx=cur.preset;
+  resolvePreset(cur);
   cur.kit=cur.kit==='synth'||cur.kit==='drum-machine'?'drum-machine':'cajon';
   cur.name=cur.name||'';cur.desc=cur.desc||'';if(!(cur.savedId>0))cur.savedId=0;
   render();
@@ -607,7 +615,7 @@ async function loadMeters(fresh){
   const r=await api('GET','/api/meters',undefined,fresh);
   const ok=r.status===200&&Array.isArray(r.data.meters)&&setMeters(r.data.meters);
   if(ok){
-    if(pendingSaved&&METERS[pendingSaved.meter])cur=pendingSaved;
+    if(pendingSaved&&METERS[pendingSaved.meter]){cur=pendingSaved;resolvePreset(cur);}
     if(!METERS[cur.meter]){const kit=cur.kit;cur=fromPreset(presetIx);cur.kit=kit;cur.savedId=0;cur.name='';cur.desc='';}
     fitGrid(cur);
     document.querySelectorAll('#presets [data-p]').forEach(b=>b.hidden=!METERS[PRESETS[+b.dataset.p].meter]);
