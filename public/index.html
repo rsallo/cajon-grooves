@@ -247,12 +247,10 @@ const PRESETS=[
     slap:'....X.......X...',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
   {name:'Rumba flamenca',sub:'4/4',meter:'44',bpm:104,swing:15,rows:{
     slap:'....X.......X..x',ghost:'..xx...x.x.x..x.',bass:'X.....x...x.....'}},
-  {name:'Bulería',sub:'12 counts',meter:'bul',bpm:210,swing:0,rows:{
-    slap:'......X.....X.x.X...X...',ghost:'..xxx...xx.....x..xx...x',bass:'X.........x...........x.'}},
-  {name:'Festejo',sub:'12/8',meter:'128',bpm:100,swing:0,rows:{
-    slap:'...Xx....Xx.',ghost:'.xx....xx..x',bass:'X.....x.....'}},
   {name:'Pop rumba',sub:'4/4 8ths',meter:'48',bpm:116,swing:20,rows:{
-    slap:'..X...X.',ghost:'.x..x..x',bass:'X..x.x..'}}];
+    slap:'..X...X.',ghost:'.x..x..x',bass:'X..x.x..'}},
+  {name:'Rumba catalana',sub:'4/4 8ths',meter:'48',bpm:112,swing:10,rows:{
+    slap:'..X...X.',ghost:'.x.x.x.x',bass:'X...X...'}}];
 
 const $=id=>document.getElementById(id);
 const gridEl=$('grid');
@@ -482,6 +480,8 @@ function boot(data){
   if(saved&&saved.grid&&!METERS[saved.meter])pendingSaved=saved;
   cur=saved&&METERS[saved.meter]&&saved.grid?saved:fromPreset(firstPreset());
   fitGrid(cur);
+  /* Presets were reordered (Bulería and Festejo removed); forget a stored index that no longer matches. */
+  if(cur.preset>=0&&PRESETS[cur.preset]?.meter!==cur.meter)cur.preset=-1;
   if(cur.preset>=0)presetIx=cur.preset;
   cur.kit=cur.kit==='synth'||cur.kit==='drum-machine'?'drum-machine':'cajon';
   cur.name=cur.name||'';cur.desc=cur.desc||'';if(!(cur.savedId>0))cur.savedId=0;
