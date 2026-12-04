@@ -144,11 +144,10 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
       <div class="row2"><button class="tool" id="copy">Copy text</button><span class="msg" id="copyMsg" aria-live="polite"></span></div>
     </div>
     <div class="panel">
-      <h2>The four strokes</h2>
+      <h2>The three strokes</h2>
       <ul>
         <li><b>Bass</b>: open palm, centre of the plate, low and boomy.</li>
         <li><b>Slap</b>: fingers snap the top corner, bright with snare buzz.</li>
-        <li><b>Tone</b>: flat fingers near the top edge, open and woody.</li>
         <li><b>Ghost</b>: a light fingertip tap that fills the gaps.</li>
       </ul>
       <p class="note">Keys: <kbd>Space</kbd> play/stop, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo. Presets are simplified starting points, not transcriptions of a particular player.</p>
@@ -160,7 +159,6 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
 {
 const ROWS=[
   {id:'slap',name:'Slap',hint:'top corner',c:'var(--slap)'},
-  {id:'tone',name:'Tone',hint:'edge, open',c:'var(--tone)'},
   {id:'ghost',name:'Ghost',hint:'light tap',c:'var(--ghost)'},
   {id:'bass',name:'Bass',hint:'centre, palm',c:'var(--bass)'}];
 const METERS={
@@ -169,13 +167,13 @@ const METERS={
   'bul':{steps:24,div:2,acc:[0,6,12,16,20]}};
 const PRESETS=[
   {name:'Backbeat',sub:'4/4',meter:'44',bpm:92,swing:0,rows:{
-    slap:'....X.......X...',tone:'................',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
+    slap:'....X.......X...',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
   {name:'Rumba flamenca',sub:'4/4',meter:'44',bpm:104,swing:15,rows:{
-    slap:'....X.......X...',tone:'...x.......x...x',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
+    slap:'....X.......X..x',ghost:'..xx...x.x.x..x.',bass:'X.....x...x.....'}},
   {name:'Bulería',sub:'12 counts',meter:'bul',bpm:210,swing:0,rows:{
-    slap:'......X.....X...X...X...',tone:'....x.........x.........',ghost:'..xx....xx.....x..xx...x',bass:'X.........x...........x.'}},
+    slap:'......X.....X.x.X...X...',ghost:'..xxx...xx.....x..xx...x',bass:'X.........x...........x.'}},
   {name:'Festejo',sub:'12/8',meter:'128',bpm:100,swing:0,rows:{
-    slap:'...X.....X..',tone:'....x.....x.',ghost:'.xx....xx..x',bass:'X.....x.....'}}];
+    slap:'...Xx....Xx.',ghost:'.xx....xx..x',bass:'X.....x.....'}}];
 
 const $=id=>document.getElementById(id);
 const gridEl=$('grid');
