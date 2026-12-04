@@ -77,7 +77,6 @@ a{color:#ffb36b}
 .edact{display:flex;gap:10px;align-items:center}.edact .tool{height:40px;padding:0 16px;font-size:14px}
 .menu.up{top:auto;bottom:48px}
 .tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 16px 12px}
-.tools .tbreak{width:4px}
 .tool.solid{background:var(--ink);color:var(--bg);font-weight:600}
 .savewrap{position:relative}
 .menu{position:absolute;top:42px;right:0;z-index:20;min-width:170px;background:#1b1f27;border:1px solid #2c313b;border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.5);display:flex;flex-direction:column}
@@ -90,7 +89,7 @@ a{color:#ffb36b}
 .seg{background:var(--s2);border-radius:20px;padding:3px}.seg button{border:0;background:transparent;height:34px;padding:0 16px;border-radius:17px;font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 @media(min-width:900px){.seg.deskonly{display:flex;margin-right:8px}}
-@media(max-width:599px){.tools .tbreak{flex-basis:100%;height:0}}.trA .playA{width:64px;height:64px;border-radius:50%;background:#ff9a3c;color:#14161a}.trA .playA svg{width:30px;height:30px}
+.trA .playA{width:64px;height:64px;border-radius:50%;background:#ff9a3c;color:#14161a}.trA .playA svg{width:30px;height:30px}
 .btn:disabled{opacity:.4;cursor:default}
 .dirtyflag{color:#ffb36b}
 .item .thumb.plus{display:flex;align-items:center;justify-content:center;font-size:24px;color:#eef0f4}
@@ -156,7 +155,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
 dialog input[type=text],dialog textarea{width:100%}
 .toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
-.toast.on{opacity:1}
+.toast.on{opacity:1}.toast.act{pointer-events:auto}
+.toast button{margin-left:10px;border:0;background:transparent;color:#c2410c;font-weight:700;font-size:14px;text-decoration:underline;padding:4px}
 .credit{font-size:12px;color:var(--mute);margin:24px 4px 0}
 .credit a{color:var(--mute)}
 </style>
@@ -210,23 +210,28 @@ let mine=store.get('ab-mine',[]);
 let hist=[];
 const fromPreset=(p,i)=>({name:p.name,desc:p.desc||'',meter:p.meter,bpm:p.bpm,swing:p.swing,kit:'cajon',grid:Object.fromEntries(ROWS.map(r=>[r.id,parse(p.rows[r.id])])),src:{type:'preset',id:i}});
 let cur=store.get('ab-cur',null);
-if(!cur||!METERS[cur.meter]||!cur.grid||!cur.src||ROWS.some(r=>!Array.isArray(cur.grid[r.id]))||(cur.src.type==='preset'&&PRESETS[cur.src.id]?.name!==cur.name))cur=fromPreset(PRESETS[0],0);
+if(cur?.src?.type==='edited')cur.src={type:'new'};
+let reset=false;
+if(!cur||!METERS[cur.meter]||!cur.grid||!cur.src||ROWS.some(r=>!Array.isArray(cur.grid[r.id]))||(cur.src.type==='preset'&&PRESETS[cur.src.id]?.name!==cur.name)){cur=fromPreset(PRESETS[0],0);reset=true;}
 if(cur.src.type!=='mine')cur.desc=PRESETS[cur.src.id]?.desc||'';
 const save=()=>store.set('ab-cur',cur);
 /* base = the groove as it was opened or last saved; Revert goes back to it */
 const PAT=g=>JSON.stringify([g.meter,g.bpm,+g.swing,g.kit,g.grid]);
-let base=store.get('ab-base',null);if(!base||!base.grid)base=JSON.parse(JSON.stringify(cur));
+let base=store.get('ab-base',null);
+/* the loaded version must belong to the open groove */
+if(reset||!base||!base.grid||JSON.stringify(base.src)!==JSON.stringify(cur.src))base=JSON.parse(JSON.stringify(cur));
 const setBase=()=>{base=JSON.parse(JSON.stringify(cur));store.set('ab-base',base);};
 const dirty=()=>PAT(cur)!==PAT(base);
 function syncDirty(){const d=dirty();/* also called on tempo drags, which don't re-render */
   document.querySelectorAll('[data-dirtyflag]').forEach(e=>e.hidden=!d);
-  document.querySelectorAll('[data-revert]').forEach(e=>e.disabled=!d);
   document.querySelectorAll('[data-save]').forEach(e=>e.disabled=cur.src.type==='mine'&&!d);}
 const snap=()=>{hist.push(JSON.stringify({cur,base}));if(hist.length>60)hist.shift();};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const linkify=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
 let toastT=0;
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2000);}
+function toast(t,undoable){const e=$('toast');e.textContent=t;
+  if(undoable){const b=document.createElement('button');b.textContent='Undo';b.dataset.undo='';e.append(' ',b);}
+  e.classList.toggle('act',!!undoable);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on','act'),undoable?6000:2000);}
 
 let ac,master,nbuf;
 function initAudio(){
@@ -354,18 +359,18 @@ function openItem(kind,i){
   /* a newly opened groove always starts on beat 1, even mid-playback */
   step=0;if(playing){queue=[];anchorQ=[];nextT=ac.currentTime+.06;}
   setBase();view=editing?'edit':'tracks';save();renderLib();render();window.scrollTo(0,0);
-  if(lost)toast(`Changes to “${lost}” discarded. Ctrl+Z / Undo brings them back.`);
+  if(lost)toast(`Unsaved changes to “${lost}” discarded.`,true);
 }
 function newGroove(){
   const lost=dirty()?cur.name:null;snap();
   const m=METERS[cur.meter];
   cur={name:'New groove',desc:'',meter:cur.meter,bpm:100,swing:0,kit:cur.kit,grid:Object.fromEntries(ROWS.map(r=>[r.id,Array(m.steps).fill(0)])),src:{type:'new'}};
   step=0;setBase();view='edit';editing=true;save();renderLib();render();window.scrollTo(0,0);
-  if(lost)toast(`Changes to “${lost}” discarded. Undo brings them back.`);
+  if(lost)toast(`Unsaved changes to “${lost}” discarded.`,true);
 }
 function revert(){if(!dirty())return;snap();const src=cur.src,name=cur.name,desc=cur.desc;cur=JSON.parse(JSON.stringify(base));cur.src=src;cur.name=name;cur.desc=desc;save();}
 /* Save: a saved groove of mine is updated in place; a preset or new groove needs a name, so it asks */
-function saveClick(){if(cur.src.type==='mine'){const i=mine.findIndex(g=>g.id===cur.src.id);if(i>=0){mine[i]={...JSON.parse(JSON.stringify(cur)),id:cur.src.id};store.set('ab-mine',mine);setBase();save();renderLib();render();toast('Saved');return;}}openSave('new');}
+function saveClick(){if(cur.src.type==='mine'){const i=mine.findIndex(g=>g.id===cur.src.id);if(i>=0){mine[i]={...JSON.parse(JSON.stringify(cur)),id:cur.src.id};store.set('ab-mine',mine);setBase();hist=[];save();renderLib();render();toast('Saved');return;}}openSave('new');}
 const allItems=()=>[...PRESETS.map((p,i)=>['preset',i]),...mine.map((g,i)=>['mine',i])];
 function curIndex(){const s=cur.src;return allItems().findIndex(([k,i])=>(k==='preset'&&s.type==='preset'&&s.id===i)||(k==='mine'&&s.type==='mine'&&mine[i].id===s.id));}
 /* mode 'new' = save a copy under a new name; 'details' = rename / describe my saved groove */
@@ -378,6 +383,12 @@ function openSave(mode){saveMode=mode;
 }
 /* Enter in the name field saves (Cancel is the first button in the form) */
 $('sName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('saveUpd').click();}});
+/* a name I already use keeps the dialog open, so nothing typed is lost */
+const nameClash=()=>{const name=$('sName').value.trim().replace(/\s+/g,' ');const details=saveMode==='details'&&cur.src.type==='mine';
+  return mine.find(g=>g.name.toLowerCase()===name.toLowerCase()&&!(details&&g.id===cur.src.id));};
+$('sName').addEventListener('input',()=>$('sName').setCustomValidity(''));
+$('saveForm').addEventListener('submit',e=>{if(e.submitter?.value!=='save')return;const c=nameClash();
+  if(c){e.preventDefault();$('sName').setCustomValidity(`You already have “${c.name}”. Pick another name.`);$('sName').reportValidity();}});
 $('saveDlg').addEventListener('close',()=>{
   if($('saveDlg').returnValue!=='save')return;
   const name=$('sName').value.trim().replace(/\s+/g,' ');if(!name)return;
@@ -386,7 +397,7 @@ $('saveDlg').addEventListener('close',()=>{
   if(clash){toast(`You already have “${clash.name}”`);return;}
   cur.name=name;cur.desc=$('sDesc').value.trim();
   if(details){const i=mine.findIndex(g=>g.id===cur.src.id);mine[i]={...mine[i],name:cur.name,desc:cur.desc};}
-  else{const id=Date.now();mine.push({...JSON.parse(JSON.stringify(cur)),id});cur.src={type:'mine',id};setBase();}
+  else{const id=Date.now();mine.push({...JSON.parse(JSON.stringify(cur)),id});cur.src={type:'mine',id};setBase();hist=[];}
   store.set('ab-mine',mine);save();renderLib();render();toast(details?'Updated':'Saved to My grooves');
 });
 
@@ -465,12 +476,10 @@ document.addEventListener('click',e=>{
   else if('swingcycle' in d){const o=[0,10,15,20,30,40,50];cur.swing=o[(o.indexOf(+cur.swing)+1)%o.length];save();render();}
   else if(d.kit){cur.kit=d.kit;save();render();if(!playing)audition('slap',2);}
   else if('click' in d){clickOn=!clickOn;store.set('ab-click',clickOn);render();}
-  else if('undo' in d)undo();
-  else if('clear' in d){snap();for(const r of ROWS)cur.grid[r.id]=cur.grid[r.id].map(()=>0);changed();}
+  else if('undo' in d){undo();$('toast').classList.remove('on','act');}
   else if('save' in d)saveClick();
   else if('saveas' in d)openSave('new');
   else if('details' in d)openSave('details');
-  else if('revert' in d)revert();
   else if('cancel' in d){if(dirty()){revert();toast('Changes discarded');}view='tracks';editing=false;render();}
   else if('new' in d)newGroove();
   else if('settings' in d)$('setDlg').showModal();
