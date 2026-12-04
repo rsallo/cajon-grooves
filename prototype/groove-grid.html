@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cajon Groove Grid</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, hobby tool for practising and planning
+   IDEA the cajon's front plate (tapa): a dark plywood panel with corner screws, hits stamped on it like crate stencils
+   PICTURE the step grid itself drawn as the tapa, with the playhead sweeping across
+   COLOUR birch ground, walnut panel, brown ink; rows in amber, gold, red, sand
+   TYPE Big Shoulders Stencil Display + Inter
+   LAYOUT title left and transport right, presets under, tapa full width; phone stacks title, transport, presets, tapa (scrolls inside) */
+:root{color-scheme:light dark;--bg:light-dark(#f1dfbb,#1a0f08);--ink:light-dark(#2a170a,#f1dfbb);--soft:light-dark(#6b4c30,#b99b77);--line:light-dark(#d4b98b,#3e2817);--card:light-dark(#f8ecd4,#24160c);--tapa:light-dark(#5b3419,#3a2111);--tapa2:light-dark(#4c2a13,#2d190b);--red:light-dark(#b8361a,#ff7a4d);--bass:#ff8f3f;--tone:#ffd166;--slap:#ff5470;--ghost:#d9c3a0;--pale:#f6e7cc}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{max-width:1240px;margin:0 auto;padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end}
+h1{font:800 clamp(40px,6vw,60px)/1 "Big Shoulders Stencil Display",Impact,sans-serif;letter-spacing:.01em;margin:0}
+.lede{margin:8px 0 0;color:var(--soft);max-width:52ch}
+.transport{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center}
+.play{width:64px;height:64px;border-radius:50%;border:0;background:var(--red);color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
+.play:hover{filter:brightness(1.08)}
+.play:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--tone);outline-offset:2px}
+.play svg{width:26px;height:26px;fill:currentColor}
+.knob{display:grid;gap:2px;font-size:13px;color:var(--soft)}
+.knob b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;line-height:1.1}
+.knob b small{font-size:13px;font-weight:500;color:var(--soft)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:150px;height:28px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
+input[type=range]:disabled{opacity:.35}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:44px}
+.chk input{width:18px;height:18px;accent-color:var(--red)}
+.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:22px}
+.chip{font:600 15px Inter,sans-serif;padding:10px 16px;min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.chip:hover{border-color:var(--soft)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{font-weight:500;opacity:.7;margin-left:6px}
+.sp{flex:1}
+.tool{font:500 14px Inter,sans-serif;padding:9px 14px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tool:hover{background:var(--card)}
+.tool:disabled{opacity:.4;cursor:default}
+select.tool{padding-right:8px}
+.tapa{position:relative;margin-top:18px;border-radius:16px;padding:26px 24px 22px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.14)),repeating-linear-gradient(178deg,var(--tapa) 0 9px,var(--tapa2) 9px 11px,var(--tapa) 11px 26px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.08)}
+.screw{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d9c7a8,#6d5a43);box-shadow:0 1px 0 rgba(0,0,0,.5)}
+.screw:nth-child(1){top:9px;left:9px}.screw:nth-child(2){top:9px;right:9px}.screw:nth-child(3){bottom:9px;left:9px}.screw:nth-child(4){bottom:9px;right:9px}
+.scroll{overflow-x:auto;padding-bottom:4px}
+.grid{display:grid;grid-template-columns:132px repeat(var(--n),minmax(26px,1fr));gap:5px 4px;min-width:calc(132px + var(--n)*30px);color:var(--pale)}
+.hd{font-size:13px;text-align:center;opacity:.45;font-variant-numeric:tabular-nums;border-radius:4px;padding:2px 0;transition:background .08s}
+.hd.bs{opacity:.95;font-weight:700}
+.hd.ac{color:var(--tone);opacity:1}
+.hd.now{background:rgba(255,236,205,.22)}
+.lab{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0 6px 0 0;color:var(--pale);text-align:left;cursor:pointer;font:inherit;min-height:46px}
+.lab i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+.lab span{display:grid;line-height:1.2}
+.lab b{font-size:15px}
+.lab small{font-size:13px;opacity:.6}
+.lab:hover b{text-decoration:underline}
+.c{height:46px;border-radius:7px;border:1px solid rgba(255,236,205,.10);background:rgba(255,236,205,.08);cursor:pointer;padding:0;position:relative;transition:transform .06s}
+.c.bs{background:rgba(255,236,205,.15)}
+.c:hover{border-color:rgba(255,236,205,.45)}
+.c.on{background:color-mix(in srgb,var(--c) 55%,transparent);border-color:color-mix(in srgb,var(--c) 70%,transparent)}
+.c.acc{background:var(--c);border-color:var(--c)}
+.c.acc::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:rgba(42,23,10,.55)}
+.c.now{box-shadow:0 0 0 2px rgba(255,236,205,.55)}
+.c.now.on,.c.now.acc{transform:scale(1.08);filter:brightness(1.25)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:13px;color:var(--pale);opacity:.8}
+.legend em{font-style:normal;display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:16px;height:14px;border-radius:3px;background:color-mix(in srgb,var(--bass) 55%,transparent)}
+.sw.a{background:var(--bass);position:relative}
+.below{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:24px;margin-top:22px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+.panel h2{font-size:17px;margin:0 0 4px}
+.panel p{margin:0 0 10px;font-size:14px;color:var(--soft)}
+pre{margin:0;overflow-x:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
+.row2{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.msg{font-size:13px;color:var(--soft)}
+ul{margin:0;padding-left:18px;font-size:14px}
+li{margin-bottom:6px}
+kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--bg)}
+.note{font-size:13px;color:var(--soft);margin-top:14px}
+@media(max-width:760px){.top{grid-template-columns:1fr}.below{grid-template-columns:1fr}}
+@media(max-width:600px){.grid{grid-template-columns:70px repeat(var(--n),minmax(26px,1fr));min-width:calc(70px + var(--n)*28px)}.lab small{display:none}.tapa{padding:22px 12px 16px}input[type=range]{width:120px}.play{width:56px;height:56px}}
+@media(prefers-reduced-motion:reduce){.c,.hd{transition:none}.c.now.on,.c.now.acc{transform:none}}
+</style>
+</head>
+<body>
+
+<div class="band">
+  <div class="top">
+    <div>
+      <h1>Cajon Groove Grid</h1>
+      <p class="lede">Tap the plate to place hits, then play the loop. Each column is one step of the bar; sounds are synthesized live, no samples.</p>
+    </div>
+    <div class="transport">
+      <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
+      <label class="knob">Tempo <b><span id="bpmOut">92</span> <small>bpm</small></b><input type="range" id="bpm" min="50" max="260" value="92"></label>
+      <label class="knob">Swing <b><span id="swOut">0</span><small>%</small></b><input type="range" id="swing" min="0" max="100" value="0"></label>
+      <label class="chk"><input type="checkbox" id="click"> Click</label>
+    </div>
+  </div>
+
+  <div class="bar" id="presets"></div>
+
+  <div class="tapa">
+    <span class="screw"></span><span class="screw"></span><span class="screw"></span><span class="screw"></span>
+    <div class="scroll"><div class="grid" id="grid"></div></div>
+    <div class="legend">
+      <em><span class="sw"></span>Hit (1 tap)</em>
+      <em><span class="sw a"></span>Accent (2 taps)</em>
+      <em>3rd tap clears</em>
+      <em>Tap a sound's name to hear it</em>
+    </div>
+  </div>
+
+  <div class="bar">
+    <label class="msg" for="meter">Bar</label>
+    <select class="tool" id="meter">
+      <option value="44">4/4, sixteenths (16 steps)</option>
+      <option value="128">12/8, four beats (12 steps)</option>
+      <option value="bul">12-count compás, eighths (24 steps)</option>
+    </select>
+    <span class="sp"></span>
+    <button class="tool" id="undo" disabled>Undo</button>
+    <button class="tool" id="clear">Clear</button>
+    <button class="tool" id="reset">Reload preset</button>
+  </div>
+
+  <div class="below">
+    <div class="panel">
+      <h2>Groove as text</h2>
+      <p>One line per sound, a space between beats. <b>X</b> accent, <b>x</b> hit, <b>.</b> rest. A plain format like this could be how the app saves and shares grooves.</p>
+      <pre id="txt"></pre>
+      <div class="row2"><button class="tool" id="copy">Copy text</button><span class="msg" id="copyMsg" aria-live="polite"></span></div>
+    </div>
+    <div class="panel">
+      <h2>The three strokes</h2>
+      <ul>
+        <li><b>Bass</b>: open palm, centre of the plate, low and boomy.</li>
+        <li><b>Slap</b>: fingers snap the top corner, bright with snare buzz.</li>
+        <li><b>Ghost</b>: a light fingertip tap that fills the gaps.</li>
+      </ul>
+      <p class="note">Keys: <kbd>Space</kbd> play/stop, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo. Presets are simplified starting points, not transcriptions of a particular player.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const ROWS=[
+  {id:'slap',name:'Slap',hint:'top corner',c:'var(--slap)'},
+  {id:'ghost',name:'Ghost',hint:'light tap',c:'var(--ghost)'},
+  {id:'bass',name:'Bass',hint:'centre, palm',c:'var(--bass)'}];
+const METERS={
+  '44':{steps:16,div:4,acc:[]},
+  '128':{steps:12,div:3,acc:[]},
+  'bul':{steps:24,div:2,acc:[0,6,12,16,20]}};
+const PRESETS=[
+  {name:'Backbeat',sub:'4/4',meter:'44',bpm:92,swing:0,rows:{
+    slap:'....X.......X...',ghost:'..x...xx...x..xx',bass:'X.......x.x.....'}},
+  {name:'Rumba flamenca',sub:'4/4',meter:'44',bpm:104,swing:15,rows:{
+    slap:'....X.......X..x',ghost:'..xx...x.x.x..x.',bass:'X.....x...x.....'}},
+  {name:'Bulería',sub:'12 counts',meter:'bul',bpm:210,swing:0,rows:{
+    slap:'......X.....X.x.X...X...',ghost:'..xxx...xx.....x..xx...x',bass:'X.........x...........x.'}},
+  {name:'Festejo',sub:'12/8',meter:'128',bpm:100,swing:0,rows:{
+    slap:'...Xx....Xx.',ghost:'.xx....xx..x',bass:'X.....x.....'}}];
+
+const $=id=>document.getElementById(id);
+const gridEl=$('grid');
+let cur,presetIx=0,hist=[],cells=[],heads=[];
+
+const parse=s=>[...s].map(ch=>ch==='X'?2:ch==='x'?1:0);
+function fromPreset(i){const p=PRESETS[i],m=METERS[p.meter];const g={};for(const r of ROWS)g[r.id]=parse(p.rows[r.id]).slice(0,m.steps);return{meter:p.meter,bpm:p.bpm,swing:p.swing,grid:g,preset:i};}
+
+function label(s){
+  const m=METERS[cur.meter];
+  if(cur.meter==='bul'){return s%2?'&':String(s===0?12:s/2);}
+  if(s%m.div===0)return String(s/m.div+1);
+  return m.div===4?['','e','&','a'][s%4]:'·';
+}
+
+function render(){
+  const m=METERS[cur.meter],n=m.steps;
+  gridEl.style.setProperty('--n',n);
+  let h='<div></div>';
+  for(let s=0;s<n;s++){const bs=s%m.div===0,ac=m.acc.includes(s);h+=`<div class="hd${bs?' bs':''}${ac?' ac':''}">${label(s)}</div>`;}
+  for(const r of ROWS){
+    h+=`<button class="lab" style="--c:${r.c}" data-a="${r.id}" aria-label="Hear ${r.name}"><i></i><span><b>${r.name}</b><small>${r.hint}</small></span></button>`;
+    for(let s=0;s<n;s++){
+      const v=cur.grid[r.id][s];
+      h+=`<button class="c${s%m.div===0?' bs':''}${v===1?' on':v===2?' acc':''}" style="--c:${r.c}" data-r="${r.id}" data-s="${s}" aria-label="${r.name} step ${s+1}"></button>`;
+    }
+  }
+  gridEl.innerHTML=h;
+  heads=[...gridEl.querySelectorAll('.hd')];
+  cells=[];gridEl.querySelectorAll('.c').forEach(el=>{(cells[+el.dataset.s]??=[]).push(el);});
+  syncControls();text();save();
+}
+
+function syncControls(){
+  $('bpm').value=cur.bpm;$('bpmOut').textContent=cur.bpm;
+  $('swing').value=cur.swing;$('swOut').textContent=cur.swing;
+  $('swing').disabled=METERS[cur.meter].div%2!==0;
+  $('meter').value=cur.meter;
+  $('undo').disabled=!hist.length;
+  document.querySelectorAll('#presets .chip').forEach((b,i)=>b.setAttribute('aria-pressed',String(cur.preset===i)));
+}
+
+function text(){
+  const m=METERS[cur.meter];
+  const head='       '+Array.from({length:m.steps/m.div},(_,b)=>label(b*m.div).padEnd(m.div).slice(0,m.div)).join(' ');
+  const lines=ROWS.map(r=>(r.name+'      ').slice(0,7)+cur.grid[r.id].map((v,s)=>(s&&s%m.div===0?' ':'')+('.xX'[v])).join(''));
+  $('txt').textContent=[head,...lines].join('\n');
+}
+
+function save(){try{localStorage.setItem('cajon-grid',JSON.stringify(cur));}catch(e){}}
+function snap(){hist.push(JSON.stringify(cur));if(hist.length>60)hist.shift();}
+
+/* ---------- audio ---------- */
+let ac,master,nbuf;
+function initAudio(){
+  if(ac)return ac.state==='suspended'?ac.resume():null;
+  ac=new (window.AudioContext||window.webkitAudioContext)();
+  const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
+  master=ac.createGain();master.gain.value=.8;master.connect(comp);comp.connect(ac.destination);
+  const len=ac.sampleRate;nbuf=ac.createBuffer(1,len,ac.sampleRate);const d=nbuf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+}
+function env(g,t,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(peak,.0002),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dec);}
+function osc(t,f0,f1,peak,dec,type){
+  const o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';
+  o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dec*.7);
+  env(g,t,peak,dec);o.connect(g);g.connect(master);o.start(t);o.stop(t+dec+.05);
+}
+function noise(t,type,f,q,peak,dec){
+  const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=nbuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;env(g,t,peak,dec);
+  s.connect(fl);fl.connect(g);g.connect(master);s.start(t,Math.random()*.6);s.stop(t+dec+.05);
+}
+const VOICE={
+  bass:(t,v)=>{osc(t,118,50,.95*v,.45);noise(t,'lowpass',380,.7,.3*v,.05);noise(t,'bandpass',3600,1.3,.05*v,.14);},
+  tone:(t,v)=>{osc(t,250,185,.45*v,.17);osc(t,520,430,.12*v,.08,'triangle');noise(t,'bandpass',950,1.6,.3*v,.07);noise(t,'bandpass',4200,1.4,.07*v,.12);},
+  slap:(t,v)=>{osc(t,340,210,.22*v,.06);noise(t,'bandpass',2300,.9,.75*v,.13);noise(t,'highpass',5200,.7,.28*v,.22);},
+  ghost:(t,v)=>{noise(t,'bandpass',3300,1.1,.22*v,.045);noise(t,'highpass',6000,.7,.05*v,.06);}
+};
+function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
+
+let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1;
+function dur(s){
+  const m=METERS[cur.meter],base=60/cur.bpm/m.div;
+  if(m.div%2)return base;
+  const k=cur.swing/300;return s%2?base*(1-k):base*(1+k);
+}
+function schedule(){
+  const m=METERS[cur.meter];
+  while(nextT<ac.currentTime+.12){
+    if(step>=m.steps)step=0;
+    for(const r of ROWS){const v=cur.grid[r.id][step];if(v)VOICE[r.id](nextT,v===2?1:.55);}
+    if($('click').checked&&step%m.div===0)tick(nextT,step===0);
+    queue.push({s:step,t:nextT});
+    nextT+=dur(step);step=(step+1)%m.steps;
+  }
+}
+function show(s){
+  if(lastShown>=0){(cells[lastShown]||[]).forEach(e=>e.classList.remove('now'));heads[lastShown]?.classList.remove('now');}
+  (cells[s]||[]).forEach(e=>e.classList.add('now'));heads[s]?.classList.add('now');lastShown=s;
+}
+function frame(){
+  while(queue.length&&queue[0].t<=ac.currentTime)show(queue.shift().s);
+  if(playing)requestAnimationFrame(frame);
+}
+function start(){
+  try{initAudio();}catch(e){$('copyMsg').textContent='Audio is not available in this browser.';return;}
+  playing=true;step=0;queue=[];nextT=ac.currentTime+.06;
+  schedule();timer=setInterval(schedule,25);requestAnimationFrame(frame);
+  $('play').setAttribute('aria-label','Stop');$('playIcon').innerHTML='<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
+}
+function stop(){
+  playing=false;clearInterval(timer);queue=[];show(-1);lastShown=-1;
+  $('play').setAttribute('aria-label','Play');$('playIcon').innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
+}
+function audition(id,v){try{initAudio();VOICE[id](ac.currentTime+.01,v===2?1:.6);}catch(e){}}
+
+/* ---------- events ---------- */
+gridEl.addEventListener('click',e=>{
+  const a=e.target.closest('[data-a]');if(a){audition(a.dataset.a,2);return;}
+  const c=e.target.closest('.c');if(!c)return;
+  snap();
+  const r=c.dataset.r,s=+c.dataset.s,v=(cur.grid[r][s]+1)%3;
+  cur.grid[r][s]=v;cur.preset=-1;
+  c.classList.toggle('on',v===1);c.classList.toggle('acc',v===2);
+  if(v&&!playing)audition(r,v);
+  syncControls();text();save();
+});
+$('play').onclick=()=>playing?stop():start();
+$('bpm').oninput=e=>{cur.bpm=+e.target.value;$('bpmOut').textContent=cur.bpm;save();};
+$('swing').oninput=e=>{cur.swing=+e.target.value;$('swOut').textContent=cur.swing;save();};
+$('meter').onchange=e=>{
+  snap();const m=METERS[e.target.value];cur.meter=e.target.value;cur.preset=-1;
+  for(const r of ROWS){const a=cur.grid[r.id].slice(0,m.steps);while(a.length<m.steps)a.push(0);cur.grid[r.id]=a;}
+  if(playing){step=0;}render();
+};
+$('undo').onclick=()=>{if(!hist.length)return;cur=JSON.parse(hist.pop());render();};
+$('clear').onclick=()=>{snap();for(const r of ROWS)cur.grid[r.id]=cur.grid[r.id].map(()=>0);cur.preset=-1;render();};
+$('reset').onclick=()=>{snap();cur=fromPreset(presetIx);render();};
+let copyT=0;
+$('copy').onclick=async()=>{
+  clearTimeout(copyT);
+  try{await navigator.clipboard.writeText($('txt').textContent);$('copyMsg').textContent='Copied';copyT=setTimeout(()=>{$('copyMsg').textContent='';},2000);}
+  catch(e){$('copyMsg').textContent='Copy was blocked here; select the text above instead.';}
+};
+document.addEventListener('keydown',e=>{
+  if(e.target.matches('input,select,textarea'))return;
+  if(e.code==='Space'){e.preventDefault();playing?stop():start();}
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click();}
+});
+
+$('presets').innerHTML=PRESETS.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="false">${p.name}<small>${p.sub}</small></button>`).join('');
+$('presets').addEventListener('click',e=>{
+  const b=e.target.closest('[data-p]');if(!b)return;
+  snap();presetIx=+b.dataset.p;cur=fromPreset(presetIx);step=0;render();
+});
+
+window.claude?.hot?.snapshot?.(()=>cur);
+function boot(data){
+  let saved=data&&data.grid?data:null;
+  if(!saved){try{saved=JSON.parse(localStorage.getItem('cajon-grid')||'null');}catch(e){}}
+  cur=saved&&METERS[saved.meter]&&ROWS.every(r=>Array.isArray(saved.grid[r.id]))?saved:fromPreset(0);
+  if(cur.preset>=0)presetIx=cur.preset;
+  render();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
