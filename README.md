@@ -1,12 +1,55 @@
 # Cajon Grooves
 
-An app to create and play cajon grooves.
+Create, play and save cajon grooves.
 
-## Prototype
-
-`prototype/groove-grid.html` is a single-file playable groove grid: a step sequencer with slap, ghost and bass rows, synthesized with the Web Audio API (no samples). Open it in a browser and press play.
+The groove grid (`public/index.html`) is a step sequencer with slap, ghost and bass rows, synthesized with the Web Audio API (no samples):
 
 - Tap a cell once for a hit, twice for an accent, a third time to clear.
 - Tempo, swing, metronome click, undo, and three bar lengths (4/4 sixteenths, 12/8, 12-count compás in eighths).
 - Presets: Backbeat, Rumba flamenca, Bulería, Festejo (simplified starting points).
-- The groove is also shown as text (`X` accent, `x` hit, `.` rest), a candidate save/share format.
+- A "Sound" switch picks between "Cajon" (synth fitted to a real cajon recording) and "Drum machine" (the original synth sounds).
+- Sign in with Google to save grooves with a name and an optional description (for example the YouTube link it came from), then open, update or delete them.
+- The same groove can't be saved twice (same pattern, bar length, tempo, swing and sound set, whatever the name). Saving a copy offers to rename the existing groove or keep it. Names are unique per person, ignoring case.
+
+## Stack
+
+The same infrastructure as [rsallo/kb](https://github.com/rsallo/kb), as a separate app with its own database and sign-in:
+
+- **Hono on Cloudflare Workers.** The grid is a static asset; the Worker serves `/login`, `/auth/*` and a JSON API under `/api/*`.
+- **D1** (`cajon-grooves`) holds `users` and `grooves`. A groove is under 1 KB, so there is no R2 bucket. Every query is scoped to the signed-in user.
+- **Google sign-in** (`@hono/oauth-providers`) and a signed session cookie, copied from kb. Optional `ALLOWED_EMAILS` allow-list.
+
+| Method | Path | Does |
+| --- | --- | --- |
+| GET | `/api/me` | Who is signed in (`{ user: null }` when signed out) |
+| GET | `/api/grooves` | Your grooves, by name |
+| POST | `/api/grooves` | Save a new groove. `409 duplicate` or `409 name_taken` with the existing groove |
+| GET / PUT / DELETE | `/api/grooves/:id` | Open, update, delete one of yours |
+| POST | `/api/grooves/:id/rename` | Rename only (`{ name }`) |
+
+## Running it
+
+You need Node.js 20 or newer, a Cloudflare account and a Google account.
+
+```bash
+npm install
+cp .dev.vars.example .dev.vars      # enables the dev sign-in, no Google needed
+npm run db:migrate:local
+npm run dev                         # http://localhost:8787
+```
+
+Checks: `npm test` (Vitest in the Workers runtime) and `npm run typecheck`.
+
+### First deploy
+
+```bash
+npm run setup
+```
+
+[scripts/deploy.sh](scripts/deploy.sh) logs you in to Cloudflare, creates the D1 database `cajon-grooves` and writes its id into `wrangler.jsonc` (commit that change), applies migrations, deploys the Worker, stores a fresh `SESSION_SECRET`, and asks for the Google client id and secret.
+
+For Google sign-in, create a separate OAuth client from kb's (same Google Cloud project is fine): [Google Cloud Console → Clients](https://console.cloud.google.com/auth/clients), type **Web application**, authorized redirect URI `https://cajon-grooves.<your-subdomain>.workers.dev/auth/google`. Paste its Client ID and secret when the script asks.
+
+### Updates
+
+After merging changes: `npm run db:migrate` if there are new migrations, then `npm run deploy`.

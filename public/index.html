@@ -72,7 +72,7 @@ select.tool{padding-right:8px}
 .c.acc{background:var(--c);border-color:var(--c)}
 .c.acc::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:rgba(42,23,10,.55)}
 .c.now{box-shadow:0 0 0 2px rgba(255,236,205,.55)}
-.c.now.on,.c.now.acc{transform:scale(1.08);filter:brightness(1.25)}
+.c.now.on,.c.now.acc{filter:brightness(1.3);box-shadow:0 0 0 3px rgba(255,236,205,.85)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:13px;color:var(--pale);opacity:.8}
 .legend em{font-style:normal;display:inline-flex;align-items:center;gap:6px}
 .sw{display:inline-block;width:16px;height:14px;border-radius:3px;background:color-mix(in srgb,var(--bass) 55%,transparent)}
@@ -88,7 +88,33 @@ ul{margin:0;padding-left:18px;font-size:14px}
 li{margin-bottom:6px}
 kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--bg)}
 .note{font-size:13px;color:var(--soft);margin-top:14px}
-@media(max-width:760px){.top{grid-template-columns:1fr}.below{grid-template-columns:1fr}}
+.mine{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
+.mine h2{font-size:17px;margin:0 0 10px}
+.mine.solo{grid-template-columns:1fr}
+.field{display:grid;gap:4px;margin-bottom:12px;font-size:14px;color:var(--soft)}
+.field input,.field textarea{font:16px/1.4 Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.field textarea{min-height:76px;resize:vertical}
+.field input:focus,.field textarea:focus{outline:3px solid var(--tone);outline-offset:1px}
+.save{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.save:hover{background:var(--ink);opacity:.9}
+.ask{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1.5px solid var(--red)}
+.ask p{margin:0 0 10px;color:var(--ink);font-size:15px}
+.ask .row2{margin-top:0}
+.err{color:var(--red);font-weight:600}
+.glist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.glist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.glist li.open{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--red)}
+.glist b{font-size:16px;overflow-wrap:anywhere}
+.glist .meta{font-size:13px;color:var(--soft)}
+.glist .desc{grid-column:1/-1;font-size:14px;margin:2px 0 0;overflow-wrap:anywhere;white-space:pre-line}
+.glist .desc a{color:var(--red)}
+.glist .acts{display:flex;gap:6px;align-items:start;grid-row:1/3;grid-column:2}
+.glist .acts .tool{min-height:40px;padding:6px 12px}
+.who{font-size:13px;color:var(--soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.who form{display:inline}
+.who button{font:inherit;background:none;border:0;padding:0;color:var(--red);text-decoration:underline;cursor:pointer;min-height:auto}
+.empty{font-size:14px;color:var(--soft)}
+@media(max-width:760px){.top{grid-template-columns:1fr}.below{grid-template-columns:1fr}.mine{grid-template-columns:1fr}}
 @media(max-width:600px){.grid{grid-template-columns:70px repeat(var(--n),minmax(26px,1fr));min-width:calc(70px + var(--n)*28px)}.lab small{display:none}.tapa{padding:22px 12px 16px}input[type=range]{width:120px}.play{width:56px;height:56px}}
 @media(prefers-reduced-motion:reduce){.c,.hd{transition:none}.c.now.on,.c.now.acc{transform:none}}
 </style>
@@ -110,6 +136,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   </div>
 
   <div class="bar" id="presets"></div>
+  <div class="bar" id="kit" style="margin-top:12px"><span class="msg">Sound</span><button class="chip" data-k="cajon" aria-pressed="false">Cajon</button><button class="chip" data-k="drum-machine" aria-pressed="false">Drum machine</button></div>
 
   <div class="tapa">
     <span class="screw"></span><span class="screw"></span><span class="screw"></span><span class="screw"></span>
@@ -134,11 +161,42 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <button class="tool" id="clear">Clear</button>
     <button class="tool" id="reset">Reload preset</button>
   </div>
+  <div class="bar">
+    <label class="knob" for="lag" style="grid-template-columns:auto auto;align-items:center;column-gap:12px">Sound delay <b style="font-size:16px"><span id="lagOut">0</span> <small>ms</small></b><input type="range" id="lag" min="0" max="400" step="10" value="0" style="grid-column:1/-1;width:220px"></label>
+    <span class="msg" style="flex:1;min-width:220px">If the lit step runs ahead of what you hear (common with Bluetooth), raise this while a groove plays until each hit sounds as its step lights up. Saved on this device.</span>
+  </div>
+
+  <section class="panel mine" id="mine" aria-label="My grooves">
+    <div>
+      <h2 id="formTitle">Save this groove</h2>
+      <div id="signedOut" hidden>
+        <p>Sign in with Google to save your grooves and open them on any device.</p>
+        <a class="tool save" id="signIn" href="/login?next=/" style="display:inline-flex;align-items:center;text-decoration:none">Sign in to save</a>
+      </div>
+      <p id="offline" class="empty" hidden>Saving works when the app runs on its server.</p>
+      <form id="saveForm" hidden>
+        <label class="field">Name<input id="gName" maxlength="80" autocomplete="off" placeholder="e.g. Rumba from class"></label>
+        <label class="field">Description (optional)<textarea id="gDesc" maxlength="500" placeholder="Where it's from, e.g. https://youtube.com/watch?v=… at 2:10"></textarea></label>
+        <div class="row2">
+          <button class="tool save" id="saveBtn" type="submit">Save</button>
+          <button class="tool" id="saveNew" type="button" hidden>Save as new</button>
+          <span class="msg" id="saveMsg" aria-live="polite"></span>
+        </div>
+        <div class="ask" id="ask" hidden><p id="askText"></p><div class="row2"><button class="tool save" type="button" id="askYes"></button><button class="tool" type="button" id="askNo"></button></div></div>
+      </form>
+    </div>
+    <div id="listCol">
+      <h2>My grooves</h2>
+      <div class="who" id="who" hidden><span id="whoName"></span><form method="post" action="/logout"><button type="submit">Sign out</button></form></div>
+      <ul class="glist" id="glist"></ul>
+      <p class="empty" id="gEmpty" hidden>No saved grooves yet. Build one and press Save.</p>
+    </div>
+  </section>
 
   <div class="below">
     <div class="panel">
       <h2>Groove as text</h2>
-      <p>One line per sound, a space between beats. <b>X</b> accent, <b>x</b> hit, <b>.</b> rest. A plain format like this could be how the app saves and shares grooves.</p>
+      <p>One line per sound, a space between beats. <b>X</b> accent, <b>x</b> hit, <b>.</b> rest.</p>
       <pre id="txt"></pre>
       <div class="row2"><button class="tool" id="copy">Copy text</button><span class="msg" id="copyMsg" aria-live="polite"></span></div>
     </div>
@@ -166,7 +224,7 @@ const METERS={
   'bul':{steps:24,div:2,acc:[0,6,12,16,20]}};
 const PRESETS=[
   {name:'Backbeat',sub:'4/4',meter:'44',bpm:92,swing:0,rows:{
-    slap:'....X.......X...',ghost:'..x...xx...x..xx',bass:'X.......x.x.....'}},
+    slap:'....X.......X...',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
   {name:'Rumba flamenca',sub:'4/4',meter:'44',bpm:104,swing:15,rows:{
     slap:'....X.......X..x',ghost:'..xx...x.x.x..x.',bass:'X.....x...x.....'}},
   {name:'Bulería',sub:'12 counts',meter:'bul',bpm:210,swing:0,rows:{
@@ -213,6 +271,7 @@ function syncControls(){
   $('meter').value=cur.meter;
   $('undo').disabled=!hist.length;
   document.querySelectorAll('#presets .chip').forEach((b,i)=>b.setAttribute('aria-pressed',String(cur.preset===i)));
+  document.querySelectorAll('#kit .chip').forEach(b=>b.setAttribute('aria-pressed',String(cur.kit===b.dataset.k)));
 }
 
 function text(){
@@ -222,7 +281,8 @@ function text(){
   $('txt').textContent=[head,...lines].join('\n');
 }
 
-function save(){try{localStorage.setItem('cajon-grid',JSON.stringify(cur));}catch(e){}}
+function save(){try{localStorage.setItem('cajon-grid',JSON.stringify(cur));}catch(e){}window.onGrooveChange?.();}
+const meta=()=>({kit:cur.kit,savedId:cur.savedId,name:cur.name,desc:cur.desc});
 function snap(){hist.push(JSON.stringify(cur));if(hist.length>60)hist.shift();}
 
 /* ---------- audio ---------- */
@@ -252,6 +312,22 @@ const VOICE={
   slap:(t,v)=>{osc(t,340,210,.22*v,.06);noise(t,'bandpass',2300,.9,.75*v,.13);noise(t,'highpass',5200,.7,.28*v,.22);},
   ghost:(t,v)=>{noise(t,'bandpass',3300,1.1,.22*v,.045);noise(t,'highpass',6000,.7,.05*v,.06);}
 };
+/* 'Matched' kit: parameters fitted to a reference cajon recording (box modes ~75 and ~121 Hz, no pitch glide) */
+const MP={"bA":0.8,"bTau":0.045,"bHold":0.06,"bM2":0.6,"bH1":0.06,"bH2":0.015,"bClick":2.4,"bHi":0.1,"sA":0.3,"sTau":0.04,"sHold":0.05,"sM2":0.6,"sH1":0.3,"sH2":0.12,"sMid":1.6,"sMidTau":0.022,"sCrk":0.8,"sCrkTau":0.02,"sHi":0.7,"sHiTau":0.018,"gA":0.13,"gTau":0.05,"gHold":0.05,"gM2":0.6,"gH1":0.35,"gH2":0.5,"gMid":0.7,"gMidTau":0.022,"gCrk":0.12,"gCrkTau":0.03,"gHi":0.09,"gHiTau":0.025};
+function makeVoices(ac,master,nbuf){
+  const P=MP;
+  const E=(g,t,peak,tau,att,hold)=>{att=att||.002;hold=hold||0;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+att);if(hold)g.gain.setTargetAtTime(peak*.5,t+att,hold*1.4);g.gain.setTargetAtTime(0,t+att+hold,tau);};
+  const sine=(t,f,peak,tau,hold)=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f*1.08,t);o.frequency.exponentialRampToValueAtTime(f,t+.025);E(g,t,peak,tau,.003,hold);o.connect(g);g.connect(master);o.start(t);o.stop(t+(hold||0)+tau*9+.05);};
+  const nz=(t,type,f,q,peak,tau)=>{const s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;E(g,t,peak,tau,.001);s.connect(fl);fl.connect(g);g.connect(master);s.start(t,Math.random()*.5);s.stop(t+tau*9+.05);};
+  const body=(t,a,tau,hold,m2,hi)=>{sine(t,75,a,tau,hold);sine(t,121,a*m2,tau*.8,hold*.8);sine(t,113,a*m2*.4,tau*.7);if(hi){sine(t,205,a*hi[0],hi[2]);sine(t,410,a*hi[1],hi[2]*.7);}};
+  return {
+    bass:(t,v)=>{body(t,P.bA*v,P.bTau,P.bHold,P.bM2,[P.bH1,P.bH2,.03]);nz(t,'lowpass',320,.7,P.bClick*v,.015);nz(t,'bandpass',3500,.6,P.bHi*v,.025);},
+    slap:(t,v)=>{body(t,P.sA*v,P.sTau,P.sHold,P.sM2,[P.sH1,P.sH2,.035]);nz(t,'bandpass',380,.7,P.sMid*v,P.sMidTau);nz(t,'bandpass',2000,.7,P.sCrk*v,P.sCrkTau);nz(t,'highpass',5000,.7,P.sHi*v,P.sHiTau);},
+    ghost:(t,v)=>{body(t,P.gA*v,P.gTau,P.gHold,P.gM2,[P.gH1,P.gH2,.04]);nz(t,'bandpass',380,.8,P.gMid*v,P.gMidTau);nz(t,'bandpass',2500,.6,P.gCrk*v,P.gCrkTau);nz(t,'highpass',6000,.7,P.gHi*v,P.gHiTau);}
+  };
+}
+let MV=null;
+const voice=id=>(cur.kit!=='drum-machine'&&id!=='tone')?(MV||(MV=makeVoices(ac,master,nbuf)))[id]:VOICE[id];
 function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
 let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1;
@@ -264,7 +340,7 @@ function schedule(){
   const m=METERS[cur.meter];
   while(nextT<ac.currentTime+.12){
     if(step>=m.steps)step=0;
-    for(const r of ROWS){const v=cur.grid[r.id][step];if(v)VOICE[r.id](nextT,v===2?1:.55);}
+    for(const r of ROWS){const v=cur.grid[r.id][step];if(v)voice(r.id)(nextT,v===2?1:.55);}
     if($('click').checked&&step%m.div===0)tick(nextT,step===0);
     queue.push({s:step,t:nextT});
     nextT+=dur(step);step=(step+1)%m.steps;
@@ -274,8 +350,20 @@ function show(s){
   if(lastShown>=0){(cells[lastShown]||[]).forEach(e=>e.classList.remove('now'));heads[lastShown]?.classList.remove('now');}
   (cells[s]||[]).forEach(e=>e.classList.add('now'));heads[s]?.classList.add('now');lastShown=s;
 }
+/* The speakers play a sound some time after the audio clock schedules it (much longer on Bluetooth),
+   so light each step when it is actually heard, not when it is handed to the audio system. */
+function heardTime(){
+  const ts=ac.getOutputTimestamp?.();
+  if(ts&&ts.contextTime>0&&ts.performanceTime>0)return ts.contextTime+(performance.now()-ts.performanceTime)/1000;
+  return ac.currentTime-(ac.outputLatency||0)-(ac.baseLatency||0);
+}
+let lag=0;
+try{lag=Math.max(0,Math.min(400,+localStorage.getItem('cajon-lag')||0));}catch(e){}
+$('lag').value=lag;$('lagOut').textContent=lag;
+$('lag').oninput=e=>{lag=+e.target.value;$('lagOut').textContent=lag;try{localStorage.setItem('cajon-lag',String(lag));}catch(err){}};
 function frame(){
-  while(queue.length&&queue[0].t<=ac.currentTime)show(queue.shift().s);
+  const now=heardTime()-lag/1000;
+  while(queue.length&&queue[0].t<=now)show(queue.shift().s);
   if(playing)requestAnimationFrame(frame);
 }
 function start(){
@@ -288,7 +376,7 @@ function stop(){
   playing=false;clearInterval(timer);queue=[];show(-1);lastShown=-1;
   $('play').setAttribute('aria-label','Play');$('playIcon').innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
 }
-function audition(id,v){try{initAudio();VOICE[id](ac.currentTime+.01,v===2?1:.6);}catch(e){}}
+function audition(id,v){try{initAudio();voice(id)(ac.currentTime+.01,v===2?1:.6);}catch(e){}}
 
 /* ---------- events ---------- */
 gridEl.addEventListener('click',e=>{
@@ -309,9 +397,12 @@ $('meter').onchange=e=>{
   for(const r of ROWS){const a=cur.grid[r.id].slice(0,m.steps);while(a.length<m.steps)a.push(0);cur.grid[r.id]=a;}
   if(playing){step=0;}render();
 };
-$('undo').onclick=()=>{if(!hist.length)return;cur=JSON.parse(hist.pop());render();};
+$('undo').onclick=()=>{if(!hist.length)return;const keep=meta(),prev=JSON.parse(hist.pop());cur=prev;cur.kit=keep.kit;
+  if((prev.savedId||0)===(keep.savedId||0)){cur.name=keep.name;cur.desc=keep.desc;}else{cur.savedId=prev.savedId||0;cur.name=prev.name||'';cur.desc=prev.desc||'';window.onGrooveUndo?.();}
+  render();};
+$('kit').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;cur.kit=b.dataset.k;syncControls();save();if(!playing)audition('slap',2);});
 $('clear').onclick=()=>{snap();for(const r of ROWS)cur.grid[r.id]=cur.grid[r.id].map(()=>0);cur.preset=-1;render();};
-$('reset').onclick=()=>{snap();cur=fromPreset(presetIx);render();};
+$('reset').onclick=()=>{snap();const keep=meta();cur=fromPreset(presetIx);Object.assign(cur,keep);render();};
 let copyT=0;
 $('copy').onclick=async()=>{
   clearTimeout(copyT);
@@ -319,7 +410,7 @@ $('copy').onclick=async()=>{
   catch(e){$('copyMsg').textContent='Copy was blocked here; select the text above instead.';}
 };
 document.addEventListener('keydown',e=>{
-  if(e.target.matches('input,select,textarea'))return;
+  if(e.target.matches('input,select,textarea,button,a'))return;
   if(e.code==='Space'){e.preventDefault();playing?stop():start();}
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click();}
 });
@@ -327,18 +418,148 @@ document.addEventListener('keydown',e=>{
 $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="false">${p.name}<small>${p.sub}</small></button>`).join('');
 $('presets').addEventListener('click',e=>{
   const b=e.target.closest('[data-p]');if(!b)return;
-  snap();presetIx=+b.dataset.p;cur=fromPreset(presetIx);step=0;render();
+  snap();const kit=cur.kit;presetIx=+b.dataset.p;cur=fromPreset(presetIx);cur.kit=kit;cur.savedId=0;cur.name='';cur.desc='';step=0;render();
 });
 
 window.claude?.hot?.snapshot?.(()=>cur);
 function boot(data){
   let saved=data&&data.grid?data:null;
   if(!saved){try{saved=JSON.parse(localStorage.getItem('cajon-grid')||'null');}catch(e){}}
-  cur=saved&&METERS[saved.meter]&&ROWS.every(r=>Array.isArray(saved.grid[r.id]))?saved:fromPreset(0);
+  cur=saved&&METERS[saved.meter]&&saved.grid?saved:fromPreset(0);
+  for(const r of ROWS)if(!Array.isArray(cur.grid[r.id]))cur.grid[r.id]=Array(METERS[cur.meter].steps).fill(0);
   if(cur.preset>=0)presetIx=cur.preset;
+  cur.kit=cur.kit==='synth'||cur.kit==='drum-machine'?'drum-machine':'cajon';
+  cur.name=cur.name||'';cur.desc=cur.desc||'';if(!(cur.savedId>0))cur.savedId=0;
   render();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+/* ---------- saved grooves (needs the app's server: /api/*) ---------- */
+const KIT_LABEL={'cajon':'Cajon','drum-machine':'Drum machine'};
+const METER_LABEL={'44':'4/4','128':'12/8','bul':'12-count compás'};
+let mine=[],lastSaved='',signedIn=false;
+const cleanName=s=>s.trim().replace(/\s+/g,' ');
+const payload=()=>({name:cleanName(cur.name),description:cur.desc.trim(),meter:cur.meter,bpm:cur.bpm,swing:cur.swing,kit:cur.kit,
+  pattern:Object.fromEntries(ROWS.map(r=>[r.id,cur.grid[r.id].map(v=>'.xX'[v]).join('')]))});
+const contentOf=p=>JSON.stringify([p.meter,p.bpm,p.swing,p.kit,ROWS.map(r=>p.pattern[r.id]),cleanName(p.name),(p.description||'').trim()]);
+const content=()=>contentOf(payload());
+/* Returns status 0 when the server can't be reached, so callers can say so instead of hanging. */
+async function api(method,path,body){
+  let res;
+  try{res=await fetch(path,{method,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});}
+  catch(e){return{status:0,data:{}};}
+  let data=null;try{data=await res.json();}catch(e){}
+  return{status:res.status,data:data||{}};
+}
+function setMsg(text,isErr){$('saveMsg').textContent=text;$('saveMsg').className='msg'+(isErr?' err':'');}
+function status(){
+  if(!signedIn)return;
+  $('saveNew').hidden=!cur.savedId;
+  $('formTitle').textContent=cur.savedId?'Editing saved groove':'Save this groove';
+  if($('gName').value!==cur.name)$('gName').value=cur.name;
+  if($('gDesc').value!==cur.desc)$('gDesc').value=cur.desc;
+  if(cur.savedId)setMsg(content()===lastSaved?'Saved':'Unsaved changes');
+  else if(!$('saveMsg').classList.contains('err'))setMsg('');
+  document.querySelectorAll('#glist li').forEach(li=>li.classList.toggle('open',+li.dataset.id===cur.savedId));
+}
+window.onGrooveChange=status;
+window.onGrooveUndo=()=>{const g=mine.find(g=>g.id===cur.savedId);lastSaved=g?contentOf(g):'';};
+function hideAsk(){$('ask').hidden=true;}
+function ask(text,yes,no,onYes,onNo){
+  $('askText').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=no;
+  $('askYes').onclick=()=>{hideAsk();onYes();};$('askNo').onclick=()=>{hideAsk();onNo();};
+  $('ask').hidden=false;$('askYes').focus();
+}
+function linkify(el,text){
+  el.textContent='';
+  for(const part of text.split(/(https?:\/\/[^\s<>"]+)/)){
+    if(/^https?:\/\//.test(part)){const a=document.createElement('a');a.href=part;a.textContent=part;a.target='_blank';a.rel='noopener noreferrer';el.append(a);}
+    else if(part)el.append(document.createTextNode(part));
+  }
+}
+function openGroove(g){
+  snap();
+  const m=METERS[g.meter];
+  cur={meter:g.meter,bpm:g.bpm,swing:g.swing,kit:g.kit,preset:-1,savedId:g.id,name:g.name,desc:g.description||'',
+    grid:Object.fromEntries(ROWS.map(r=>[r.id,parse((g.pattern[r.id]||'').padEnd(m.steps,'.')).slice(0,m.steps)]))};
+  step=0;lastSaved=content();hideAsk();setMsg('');render();
+}
+function renderList(){
+  const ul=$('glist');ul.textContent='';
+  $('gEmpty').hidden=mine.length>0;
+  for(const g of mine){
+    const li=document.createElement('li');li.dataset.id=g.id;
+    const b=document.createElement('b');b.textContent=g.name;
+    const meta=document.createElement('span');meta.className='meta';meta.textContent=`${METER_LABEL[g.meter]||g.meter} · ${g.bpm} bpm${g.swing?` · swing ${g.swing}%`:''} · ${KIT_LABEL[g.kit]||g.kit}`;
+    const acts=document.createElement('div');acts.className='acts';
+    const op=document.createElement('button');op.className='tool';op.type='button';op.textContent='Open';op.onclick=()=>openGroove(g);
+    const del=document.createElement('button');del.className='tool';del.type='button';del.textContent='Delete';
+    let armed=0;
+    del.onclick=async()=>{
+      if(!armed){del.textContent='Confirm delete';armed=setTimeout(()=>{armed=0;del.textContent='Delete';},3000);return;}
+      clearTimeout(armed);const r=await api('DELETE',`/api/grooves/${g.id}`);
+      if(r.status===204||r.status===404){if(cur.savedId===g.id){cur.savedId=0;save();}await loadList();}else setMsg(r.status?'Could not delete it. Try again.':'Offline: can’t reach the server.',true);
+    };
+    acts.append(op,del);
+    li.append(b,acts,meta);
+    if(g.description){const d=document.createElement('p');d.className='desc';linkify(d,g.description);li.append(d);}
+    ul.append(li);
+  }
+  status();
+}
+async function loadList(){
+  const r=await api('GET','/api/grooves');
+  if(r.status===401){showSignedOut();return;}
+  if(r.status!==200){setMsg(r.status?'Could not load your grooves. Try again in a moment.':'Offline: can’t reach the server.',true);return;}
+  mine=r.data.grooves||[];
+  const open=mine.find(g=>g.id===cur.savedId);
+  if(cur.savedId&&!open){cur.savedId=0;save();}
+  if(open)lastSaved=contentOf(open);
+  renderList();
+}
+function showSignedOut(){signedIn=false;$('signedOut').hidden=false;$('saveForm').hidden=true;$('who').hidden=true;$('listCol').hidden=true;$('mine').classList.add('solo');}
+async function doSave(asNew){
+  hideAsk();
+  const body=payload();
+  if(!body.name){setMsg('Give the groove a name first.',true);$('gName').focus();return;}
+  const editing=cur.savedId&&!asNew;
+  setMsg('Saving…');
+  const r=editing?await api('PUT',`/api/grooves/${cur.savedId}`,body):await api('POST','/api/grooves',body);
+  if(r.status===200||r.status===201){cur.savedId=r.data.groove.id;cur.name=r.data.groove.name;await loadList();save();return;}
+  if(r.status===401){showSignedOut();return;}
+  if(r.status===0){setMsg('Offline: can’t reach the server. Try again when you’re connected.',true);return;}
+  if(r.status===404&&editing){cur.savedId=0;save();setMsg('That groove was deleted. Press Save to save it again.',true);await loadList();return;}
+  if(r.status===400){setMsg(r.data.message||'Could not save it.',true);return;}
+  if(r.status===409&&r.data.error==='name_taken'){setMsg(`You already have a groove called “${r.data.existing.name}”. Choose another name.`,true);$('gName').focus();return;}
+  if(r.status===409&&r.data.error==='duplicate'){
+    const x=r.data.existing,existing=()=>mine.find(g=>g.id===x.id);
+    setMsg('');
+    if(editing){
+      ask(`“${x.name}” is already saved with exactly this groove.`,`Open “${x.name}”`,'Keep editing',()=>{const g=existing();if(g)openGroove(g);},()=>{});
+    }else{
+      ask(`This groove is already saved as “${x.name}”.`,`Rename it to “${body.name}”`,`Keep “${x.name}”`,
+        async()=>{const old=existing();const rr=await api('PUT',`/api/grooves/${x.id}`,{...body,description:body.description||(old&&old.description)||''});
+          if(rr.status===200){await loadList();const g=mine.find(g=>g.id===x.id);if(g)openGroove(g);setMsg(`Renamed to “${body.name}”`);}
+          else if(rr.status===409)setMsg(`You already have a groove called “${rr.data.existing.name}”. Choose another name.`,true);
+          else setMsg(rr.status?(rr.data.message||'Could not rename it.'):'Offline: can’t reach the server.',true);},
+        ()=>{const g=existing();if(g){openGroove(g);setMsg(`Kept “${g.name}”`);}});
+    }
+    return;
+  }
+  setMsg('Could not save it. Try again.',true);
+}
+async function initSaving(){
+  let me;
+  try{const r=await api('GET','/api/me');if(r.status!==200||!('user' in r.data))throw 0;me=r.data.user;}
+  catch(e){$('offline').hidden=false;$('listCol').hidden=true;$('mine').classList.add('solo');return;}
+  if(!me){showSignedOut();return;}
+  signedIn=true;$('saveForm').hidden=false;$('who').hidden=false;$('whoName').textContent='Signed in as '+me.email;
+  $('gName').oninput=e=>{cur.name=e.target.value;save();if($('saveMsg').classList.contains('err'))setMsg('');};
+  $('gDesc').oninput=e=>{cur.desc=e.target.value;save();};
+  $('saveForm').onsubmit=e=>{e.preventDefault();doSave(false);};
+  $('saveNew').onclick=()=>doSave(true);
+  await loadList();
+}
+initSaving();
 }
 </script>
 </body>
