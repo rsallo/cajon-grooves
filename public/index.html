@@ -161,6 +161,10 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <button class="tool" id="clear">Clear</button>
     <button class="tool" id="reset">Reload preset</button>
   </div>
+  <div class="bar">
+    <label class="knob" for="lag" style="grid-template-columns:auto auto;align-items:center;column-gap:12px">Sound delay <b style="font-size:16px"><span id="lagOut">0</span> <small>ms</small></b><input type="range" id="lag" min="0" max="400" step="10" value="0" style="grid-column:1/-1;width:220px"></label>
+    <span class="msg" style="flex:1;min-width:220px">If the lit step runs ahead of what you hear (common with Bluetooth), raise this while a groove plays until each hit sounds as its step lights up. Saved on this device.</span>
+  </div>
 
   <section class="panel mine" id="mine" aria-label="My grooves">
     <div>
@@ -353,8 +357,12 @@ function heardTime(){
   if(ts&&ts.contextTime>0&&ts.performanceTime>0)return ts.contextTime+(performance.now()-ts.performanceTime)/1000;
   return ac.currentTime-(ac.outputLatency||0)-(ac.baseLatency||0);
 }
+let lag=0;
+try{lag=Math.max(0,Math.min(400,+localStorage.getItem('cajon-lag')||0));}catch(e){}
+$('lag').value=lag;$('lagOut').textContent=lag;
+$('lag').oninput=e=>{lag=+e.target.value;$('lagOut').textContent=lag;try{localStorage.setItem('cajon-lag',String(lag));}catch(err){}};
 function frame(){
-  const now=heardTime();
+  const now=heardTime()-lag/1000;
   while(queue.length&&queue[0].t<=now)show(queue.shift().s);
   if(playing)requestAnimationFrame(frame);
 }
