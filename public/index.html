@@ -156,8 +156,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
   <form method="dialog">
     <div class="title" style="font-size:18px">Settings</div>
     <label for="lag">Sound delay: <b id="lagOut">0</b> ms</label>
-    <input type="range" id="lag" min="0" max="400" step="10" value="0" style="width:100%;accent-color:var(--acc)">
-    <p class="desc" style="margin-top:8px">If the lit step runs ahead of what you hear (common with Bluetooth), raise this until they line up. Saved on this device.</p>
+    <input type="range" id="lag" min="-300" max="400" step="10" value="0" style="width:100%;accent-color:var(--acc)">
+    <p class="desc" style="margin-top:8px">If the lit step runs ahead of what you hear (common with Bluetooth), raise this until they line up. If the sound runs ahead of the lit step (some phones), lower it below 0. Saved on this device.</p>
     <div id="account" style="margin-top:18px"></div>
     <div class="row2" style="justify-content:flex-end;margin-top:16px"><button class="btn solid">Done</button></div>
   </form>
@@ -340,7 +340,7 @@ function heardTime(){
   if(ts&&ts.contextTime>0&&ts.performanceTime>0)return ts.contextTime+(performance.now()-ts.performanceTime)/1000;
   return ac.currentTime-(ac.outputLatency||0)-(ac.baseLatency||0);
 }
-let lag=Math.max(0,Math.min(400,+store.get('cajon-lag',0)||0));
+let lag=Math.max(-300,Math.min(400,+store.get('cajon-lag',0)||0));
 $('lag').value=lag;$('lagOut').textContent=lag;
 $('lag').oninput=e=>{lag=+e.target.value;$('lagOut').textContent=lag;store.set('cajon-lag',lag);};
 /* elements lit per step, filled by render */
