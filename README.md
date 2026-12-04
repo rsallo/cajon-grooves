@@ -2,14 +2,15 @@
 
 Create, play and save cajon grooves.
 
-The groove grid (`public/index.html`) is a step sequencer with slap, ghost and bass rows, synthesized with the Web Audio API (no samples):
+The app (`public/index.html`) plays grooves first and edits them second. It is built for phones and works on desktop:
 
-- Tap a cell once for a hit, twice for an accent, a third time to clear.
-- Tempo, swing, metronome click, undo, and four bar lengths (4/4 sixteenths, 4/4 eighths, 12/8, 12-count compás in eighths).
-- Presets: Backbeat, Rumba flamenca (4/4 sixteenths), Pop rumba, Rumba catalana (4/4 eighths). Simplified starting points.
-- A "Sound" switch picks between "Cajon" (recorded cajon one-shots, see [public/sounds/CREDITS.md](public/sounds/CREDITS.md)) and "Drum machine" (the original synth sounds).
-- Sign in with Google to save grooves with a name and an optional description (for example the YouTube link it came from), then open, update or delete them.
+- **Tracks** shows the groove on a wooden step grid with slap, ghost and bass rows. The playing step lights up, so you can see when each hit is due. Below it: one play/stop button, a 40–300 bpm slider, the metronome click and swing.
+- **Edit** makes the grid tappable: once for a hit, twice for an accent, a third time to clear. The bar length (4/4 sixteenths, 4/4 eighths, 12/8, 12-count compás) and swing sit above the grid. **Save ▾** updates your saved groove or saves it as a new one; presets and new grooves ask for a name. **Cancel** throws away unsaved edits. Ctrl+Z undoes on a keyboard.
+- **Grooves** lists New groove, the presets (Backbeat, Rumba flamenca, Pop rumba; simplified starting points) and your saved grooves. On desktop it is a sidebar.
+- A "Sound" switch picks between "Cajon" (recorded cajon one-shots, see [public/sounds/CREDITS.md](public/sounds/CREDITS.md)) and "Drum machine" (synthesized).
+- Sign in with Google to save grooves with a name and an optional description (for example the YouTube link it came from); rename, describe or delete them with the pencil next to the name in Edit. Settings hold the Bluetooth sound delay and sign-out.
 - The same groove can't be saved twice (same pattern, bar length, tempo, swing and sound set, whatever the name). Saving a copy offers to rename the existing groove or keep it. Names are unique per person, ignoring case.
+- Tempo is limited to 40–300 bpm by the server only (`BPM_MIN`/`BPM_MAX` in `src/groove.ts`): out-of-range values are pulled to the nearest limit on save and on read.
 
 ## Stack
 

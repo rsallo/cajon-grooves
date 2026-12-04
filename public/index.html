@@ -2,310 +2,241 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Cajon Groove Grid</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cajon Grooves</title>
+<meta name="theme-color" content="#0f1115">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday, hobby tool for practising and planning
-   IDEA the cajon's front plate (tapa): a dark plywood panel with corner screws, hits stamped on it like crate stencils
-   PICTURE the step grid itself drawn as the tapa, with the playhead sweeping across
-   COLOUR birch ground, walnut panel, brown ink; rows in amber, gold, red, sand
-   TYPE Big Shoulders Stencil Display + Inter
-   LAYOUT title left and transport right, presets under, tapa full width; phone stacks title, transport, presets, tapa (scrolls inside) */
-:root{color-scheme:light dark;--bg:light-dark(#f1dfbb,#1a0f08);--ink:light-dark(#2a170a,#f1dfbb);--soft:light-dark(#6b4c30,#b99b77);--line:light-dark(#d4b98b,#3e2817);--card:light-dark(#f8ecd4,#24160c);--tapa:light-dark(#5b3419,#3a2111);--tapa2:light-dark(#4c2a13,#2d190b);--red:light-dark(#b8361a,#ff7a4d);--bass:#ff8f3f;--tone:#ffd166;--slap:#ff5470;--ghost:#d9c3a0;--pale:#f6e7cc}
-:root[data-theme=light]{color-scheme:light}
-:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
-.band{max-width:1240px;margin:0 auto;padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px 32px;align-items:end}
-h1{font:800 clamp(40px,6vw,60px)/1 "Big Shoulders Stencil Display",Impact,sans-serif;letter-spacing:.01em;margin:0}
-.lede{margin:8px 0 0;color:var(--soft);max-width:52ch}
-.transport{display:flex;flex-wrap:wrap;gap:14px 20px;align-items:center}
-.play{width:64px;height:64px;border-radius:50%;border:0;background:var(--red);color:#fff;cursor:pointer;display:grid;place-items:center;flex:none}
-.play:hover{filter:brightness(1.08)}
-.play:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--tone);outline-offset:2px}
-.play svg{width:26px;height:26px;fill:currentColor}
-.knob{display:grid;gap:2px;font-size:13px;color:var(--soft)}
-.knob b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums;font-weight:700;line-height:1.1}
-.knob b small{font-size:13px;font-weight:500;color:var(--soft)}
-input[type=range]{-webkit-appearance:none;appearance:none;width:150px;height:28px;background:transparent}
-input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
-input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
-input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
-input[type=range]:disabled{opacity:.35}
-.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;min-height:44px}
-.chk input{width:18px;height:18px;accent-color:var(--red)}
-.bar{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin-top:22px}
-.chip{font:600 15px Inter,sans-serif;padding:10px 16px;min-height:44px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.chip:hover{border-color:var(--soft)}
-.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chip small{font-weight:500;opacity:.7;margin-left:6px}
-.sp{flex:1}
-.tool{font:500 14px Inter,sans-serif;padding:9px 14px;min-height:44px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
-.tool:hover{background:var(--card)}
-.tool:disabled{opacity:.4;cursor:default}
-select.tool{padding-right:8px}
-.tapa{position:relative;margin-top:18px;border-radius:16px;padding:26px 24px 22px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(0,0,0,.14)),repeating-linear-gradient(178deg,var(--tapa) 0 9px,var(--tapa2) 9px 11px,var(--tapa) 11px 26px);box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 0 2px 0 rgba(255,255,255,.08)}
-.screw{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#d9c7a8,#6d5a43);box-shadow:0 1px 0 rgba(0,0,0,.5)}
-.screw:nth-child(1){top:9px;left:9px}.screw:nth-child(2){top:9px;right:9px}.screw:nth-child(3){bottom:9px;left:9px}.screw:nth-child(4){bottom:9px;right:9px}
-.scroll{overflow-x:auto;padding-bottom:4px}
-.grid{display:grid;grid-template-columns:132px repeat(var(--n),minmax(26px,1fr));gap:5px 4px;min-width:calc(132px + var(--n)*30px);color:var(--pale)}
-.hd{font-size:13px;text-align:center;opacity:.45;font-variant-numeric:tabular-nums;border-radius:4px;padding:2px 0;transition:background .08s}
-.hd.bs{opacity:.95;font-weight:700}
-.hd.ac{color:var(--tone);opacity:1}
-.hd.now{background:rgba(255,236,205,.22)}
-.lab{display:flex;align-items:center;gap:8px;background:none;border:0;padding:0 6px 0 0;color:var(--pale);text-align:left;cursor:pointer;font:inherit;min-height:46px}
-.lab i{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
-.lab span{display:grid;line-height:1.2}
-.lab b{font-size:15px}
-.lab small{font-size:13px;opacity:.6}
-.lab:hover b{text-decoration:underline}
-.c{height:46px;border-radius:7px;border:1px solid rgba(255,236,205,.10);background:rgba(255,236,205,.08);cursor:pointer;padding:0;position:relative;transition:transform .06s}
-.c.bs{background:rgba(255,236,205,.15)}
-.c:hover{border-color:rgba(255,236,205,.45)}
-.c.on{background:color-mix(in srgb,var(--c) 55%,transparent);border-color:color-mix(in srgb,var(--c) 70%,transparent)}
-.c.acc{background:var(--c);border-color:var(--c)}
-.c.acc::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:rgba(42,23,10,.55)}
-.c.now{box-shadow:0 0 0 2px rgba(255,236,205,.55)}
-.c.now.on,.c.now.acc{filter:brightness(1.3);box-shadow:0 0 0 3px rgba(255,236,205,.85)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:13px;color:var(--pale);opacity:.8}
-.legend em{font-style:normal;display:inline-flex;align-items:center;gap:6px}
-.sw{display:inline-block;width:16px;height:14px;border-radius:3px;background:color-mix(in srgb,var(--bass) 55%,transparent)}
-.sw.a{background:var(--bass);position:relative}
-.below{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:22px;align-items:start}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
-.panel h2{font-size:17px;margin:0 0 4px}
-.panel p{margin:0 0 10px;font-size:14px;color:var(--soft)}
-pre{margin:0;overflow-x:auto;font:14px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre}
-.row2{display:flex;gap:10px;align-items:center;margin-top:10px;flex-wrap:wrap}
-.msg{font-size:13px;color:var(--soft)}
-ul{margin:0;padding-left:18px;font-size:14px}
-li{margin-bottom:6px}
-kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--bg)}
-.note{font-size:13px;color:var(--soft);margin-top:14px}
-.mine{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
-.mine h2{font-size:17px;margin:0 0 10px}
-.mine.solo{grid-template-columns:1fr}
-.field{display:grid;gap:4px;margin-bottom:12px;font-size:14px;color:var(--soft)}
-.field input,.field textarea{font:16px/1.4 Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
-.field textarea{min-height:76px;resize:vertical}
-.field input:focus,.field textarea:focus{outline:3px solid var(--tone);outline-offset:1px}
-.save{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
-.save:hover{background:var(--ink);opacity:.9}
-.ask{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1.5px solid var(--red)}
-.ask p{margin:0 0 10px;color:var(--ink);font-size:15px}
-.ask .row2{margin-top:0}
-.err{color:var(--red);font-weight:600}
-.glist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.glist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
-.glist li.open{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--red)}
-.glist b{font-size:16px;overflow-wrap:anywhere}
-.glist .meta{font-size:13px;color:var(--soft)}
-.glist .desc{grid-column:1/-1;font-size:14px;margin:2px 0 0;overflow-wrap:anywhere;white-space:pre-line}
-.glist .desc a{color:var(--red)}
-.glist .acts{display:flex;gap:6px;align-items:start;grid-row:1/3;grid-column:2}
-.glist .acts .tool{min-height:40px;padding:6px 12px}
-.who{font-size:13px;color:var(--soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.who form{display:inline}
-.who button{font:inherit;background:none;border:0;padding:0;color:var(--red);text-decoration:underline;cursor:pointer;min-height:auto}
-.empty{font-size:14px;color:var(--soft)}
-@media(max-width:760px){.top{grid-template-columns:1fr}.below{grid-template-columns:1fr}.mine{grid-template-columns:1fr}}
-@media(max-width:600px){.grid{grid-template-columns:70px repeat(var(--n),minmax(26px,1fr));min-width:calc(70px + var(--n)*28px)}.lab small{display:none}.tapa{padding:22px 12px 16px}input[type=range]{width:120px}.play{width:56px;height:56px}}
-@media(prefers-reduced-motion:reduce){.c,.hd{transition:none}.c.now.on,.c.now.acc{transform:none}}
+:root{color-scheme:dark;--bg:#0f1115;--s1:#171a21;--s2:#1b1f27;--s3:#262b35;--line:#2f3540;--ink:#eef0f4;--mute:#9aa3b2;--acc:#ff9a3c;--slap:#ff5d73;--ghost:#c9b79c;--bass:#ff9a3c;--disp:'Space Grotesk',Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:#ffb36b}
+.app{display:flex;min-height:100dvh}
+/* library column: a screen of its own on phones, a sidebar from 900px */
+.lib{width:100%;padding:12px 16px 32px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;min-height:100dvh;position:relative}
+#lib{display:none}
+.libin{padding-top:0}
+@media(min-width:900px){
+  #lib{display:block;width:290px;flex:none;border-right:1px solid var(--line);height:100dvh;overflow:auto;position:sticky;top:0}
+}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px}
+.brand{font-family:var(--disp);font-weight:700;font-size:17px;flex:1}
+.icon{width:44px;height:44px;border-radius:22px;border:0;background:var(--s2);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.icon svg{width:20px;height:20px}
+.lib h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);margin:18px 4px 8px;font-weight:600}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:transparent;border-radius:14px;padding:10px;min-height:56px}
+.item:hover{background:var(--s1)}.item[aria-current=true]{background:var(--s2)}
+.thumb{width:40px;height:40px;border-radius:10px;background:var(--s3);display:grid;grid-template-columns:repeat(8,1fr);gap:2px;padding:6px;flex:none}
+.thumb i{border-radius:1px}
+.item b{display:block;font-weight:600;font-size:15px}.item small{color:var(--mute);font-size:13px}
+.empty{color:var(--mute);font-size:14px;margin:4px}
+.chip{height:36px;padding:0 14px;border-radius:18px;border:0;background:var(--s2);font-size:13px;font-weight:500;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.title{font-family:var(--disp);font-weight:700;font-size:21px;line-height:1.2;overflow-wrap:anywhere}
+.meta{font-size:13px;color:var(--mute);margin-top:2px}
+.desc{font-size:14px;line-height:1.5;color:var(--mute);margin:0;overflow-wrap:anywhere;white-space:pre-line}
+.btn{height:40px;padding:0 16px;border-radius:20px;border:1px solid #3a404c;background:transparent;font-weight:600;font-size:14px}
+.btn.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tiny{font-size:12px;color:var(--mute)}
+/* ---------- A: tracks ---------- */
+.tabs{display:none;position:sticky;bottom:0;margin-top:auto;background:#0f1115;border-top:1px solid #23272f;padding:6px 8px calc(6px + env(safe-area-inset-bottom));gap:6px}
+.tabs button{flex:1;border:0;background:transparent;border-radius:12px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;color:#c8ced9}
+.tabs button svg{width:22px;height:22px}
+.tabs button[aria-current=true]{background:#1f3a3f;color:#6fd0db}
+.deskonly{display:none}@media(min-width:900px){.deskonly{display:inline-block}}
+.pill{height:44px;border:1px solid #2f343d;background:transparent;border-radius:10px;padding:0 11px;font-size:14px;color:#c8ced9;display:inline-flex;align-items:center;gap:8px}
+.pill[aria-pressed=true]{border-color:#4fb8c4;color:#6fd0db}
+.trA .ctl{width:52px;height:52px;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.trA .ctl svg{width:28px;height:28px}
+.tr.trA{justify-content:center}.tr.trA.ed{justify-content:space-between}
+.edact{display:flex;gap:10px;align-items:center}.edact .tool{height:40px;padding:0 16px;font-size:14px}
+.menu.up{top:auto;bottom:48px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:0 16px 12px}
+.tool.solid{background:var(--ink);color:var(--bg);font-weight:600}
+.savewrap{position:relative}
+.menu{position:absolute;top:42px;right:0;z-index:20;min-width:170px;background:#1b1f27;border:1px solid #2c313b;border-radius:12px;padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.5);display:flex;flex-direction:column}
+.menu[hidden]{display:none}
+.menu button{border:0;background:transparent;text-align:left;height:40px;padding:0 12px;border-radius:8px;font-size:14px;color:#eef0f4}
+.menu button:hover:not(:disabled){background:#262b35}.menu button:disabled{opacity:.4}
+.tool{height:36px;padding:0 12px;border-radius:18px;border:0;background:var(--s2);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.tool svg{width:16px;height:16px}.tool:disabled{opacity:.4}
+.pen{border:0;background:transparent;color:#9aa3b2;width:32px;height:32px;vertical-align:middle;margin-left:4px;padding:6px}.pen svg{width:18px;height:18px}
+.seg{background:var(--s2);border-radius:20px;padding:3px}.seg button{border:0;background:transparent;height:34px;padding:0 16px;border-radius:17px;font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+@media(min-width:900px){.seg.deskonly{display:flex;margin-right:8px}}
+.trA .playA{width:64px;height:64px;border-radius:50%;background:#ff9a3c;color:#14161a}.trA .playA svg{width:30px;height:30px}
+.btn:disabled{opacity:.4;cursor:default}
+.dirtyflag{color:#ffb36b}
+.item .thumb.plus{display:flex;align-items:center;justify-content:center;font-size:24px;color:#eef0f4}
+.dot{width:10px;height:10px;border-radius:5px;flex:none}
+.tapa{margin:0 16px;padding:14px 12px 14px 10px;border-radius:18px;background:repeating-linear-gradient(176deg,rgba(0,0,0,.07) 0 2px,transparent 2px 23px),linear-gradient(180deg,#5c3b22,#4a2e19);box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),0 8px 24px rgba(0,0,0,.35);--lw:64px}
+@media(min-width:900px){.tapa{max-width:980px;margin:0 auto;width:calc(100% - 32px);padding:22px 22px 18px;--lw:130px}}
+.gridA{display:grid;gap:6px 4px;align-items:center}
+.gh{text-align:center;font-size:12px;color:rgba(241,223,187,.55);padding-bottom:4px;border-radius:6px}
+.gh.beat{color:#f6e7cc;font-weight:700;font-size:14px}.gh.ac{color:#ffcf7a}
+.gh.now{background:rgba(255,255,255,.14);color:#fff}
+.gl{display:flex;align-items:center;gap:7px;min-width:0;font-size:14px;color:#f6e7cc}
+.gl b{font-weight:700;display:block}.gl small{font-size:11px;color:rgba(241,223,187,.6)}
+.gl .dot{width:12px;height:12px;border-radius:6px;flex:none}
+@media(min-width:900px){.gl{font-size:18px}}
+.gc{display:block;height:43px;min-width:0;border:1px solid rgba(255,255,255,.07);border-radius:8px;background:rgba(255,255,255,.09);padding:0;position:relative}
+.gc.on{background:var(--c);opacity:.72;border-color:transparent}
+.gc.acc{background:var(--c);border-color:transparent}
+.gc.acc::after{content:'';position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px;border-radius:5px;background:rgba(0,0,0,.4)}
+.gc.now{outline:2px solid rgba(255,255,255,.9);outline-offset:-1px;filter:brightness(1.35)}
+.gc.on.now,.gc.acc.now{box-shadow:0 0 14px var(--c)}
+button.gc{cursor:pointer}
+@media(min-width:900px){.gc{height:48px}}
+.transport{margin-top:auto;background:#0f1115;border-top:1px solid #23272f;padding:12px 16px 12px;display:flex;flex-direction:column;gap:10px;position:sticky;bottom:0}
+.layA .transport{bottom:var(--tabh,0px)}
+.bpmr{flex:1;-webkit-appearance:none;appearance:none;height:24px;background:transparent;margin:0;cursor:pointer}
+.bpmr::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc) var(--p,50%),var(--s3) var(--p,50%))}
+.bpmr::-moz-range-track{height:4px;border-radius:2px;background:var(--s3)}.bpmr::-moz-range-progress{height:4px;border-radius:2px;background:var(--acc)}
+.bpmr::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:8px;background:#fff;margin-top:-6px;border:0}
+.bpmr::-moz-range-thumb{width:16px;height:16px;border-radius:8px;background:#fff;border:0}
+.prog{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mute)}
+.tr{display:flex;align-items:center;justify-content:space-between;max-width:420px;width:100%;margin:0 auto}
+.narrow{display:none}@media(max-width:599px){.wide{display:none}.narrow{display:inline}}
+.row2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input[type=text],textarea{background:var(--s2);border:1px solid var(--line);color:var(--ink);border-radius:10px;font:inherit;font-size:14px;padding:8px 10px}
+select{height:36px}
+@media(max-width:899px){.layA .tabs{display:flex}.layA{--tabh:69px}}
+@media(min-width:900px){
+  .headA,.chipsA,.descA{max-width:980px;width:100%;margin-left:auto;margin-right:auto}
+}
+dialog{background:var(--s1);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:18px;width:min(92vw,420px)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog label{display:block;font-size:13px;color:var(--mute);margin:12px 0 6px}
+dialog input[type=text],dialog textarea{width:100%}
+.toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+.toast.on{opacity:1}.toast.act{pointer-events:auto}
+.toast button{margin-left:10px;border:0;background:transparent;color:#c2410c;font-weight:700;font-size:14px;text-decoration:underline;padding:4px}
+.credit{font-size:12px;color:var(--mute);margin:24px 4px 0}
+.credit a{color:var(--mute)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}a.btn.solid{color:var(--bg)}
+.signin{margin:8px 4px 0}
+.btn.danger{color:#ff8a8a;border-color:#5a2a2a}
+.err{color:#ff8a8a;font-size:13px;min-height:1em;margin:10px 0 0}
+.hear{display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:0;color:inherit;font:inherit;text-align:left;min-width:0}
+
 </style>
 </head>
 <body>
-
-<div class="band">
-  <div class="top">
-    <div>
-      <h1>Cajon Groove Grid</h1>
-      <p class="lede">Tap the plate to place hits, then play the loop. Each column is one step of the bar; the Cajon set plays recorded hits, the Drum machine is synthesized live.</p>
-    </div>
-    <div class="transport">
-      <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
-      <label class="knob">Tempo <b><span id="bpmOut">92</span> <small>bpm</small></b><input type="range" id="bpm" min="40" max="300" value="92"></label>
-      <label class="knob">Swing <b><span id="swOut">0</span><small>%</small></b><input type="range" id="swing" min="0" max="100" value="0"></label>
-      <label class="chk"><input type="checkbox" id="click"> Click</label>
-    </div>
-  </div>
-
-  <div class="bar" id="presets"></div>
-  <div class="bar" id="kit" style="margin-top:12px"><span class="msg">Sound</span><button class="chip" data-k="cajon" aria-pressed="false">Cajon</button><button class="chip" data-k="drum-machine" aria-pressed="false">Drum machine</button><span class="msg" style="font-size:12px">Cajon samples by <a href="https://freesound.org/people/OldBassMan/packs/9321/" target="_blank" rel="noopener" style="color:inherit">OldBassMan</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a></span></div>
-
-  <div class="tapa">
-    <span class="screw"></span><span class="screw"></span><span class="screw"></span><span class="screw"></span>
-    <div class="scroll"><div class="grid" id="grid"></div></div>
-    <div class="legend">
-      <em><span class="sw"></span>Hit (1 tap)</em>
-      <em><span class="sw a"></span>Accent (2 taps)</em>
-      <em>3rd tap clears</em>
-      <em>Tap a sound's name to hear it</em>
-    </div>
-  </div>
-
-  <div class="bar">
-    <label class="msg" for="meter">Bar</label>
-    <select class="tool" id="meter">
-      <option value="44">4/4, sixteenths (16 steps)</option>
-      <option value="48">4/4, eighths (8 steps)</option>
-      <option value="128">12/8, four beats (12 steps)</option>
-      <option value="bul">12-count compás, eighths (24 steps)</option>
-    </select>
-    <span class="sp"></span>
-    <button class="tool" id="undo" disabled>Undo</button>
-    <button class="tool" id="clear">Clear</button>
-    <button class="tool" id="reset">Reload preset</button>
-  </div>
-  <div class="bar">
-    <label class="knob" for="lag" style="grid-template-columns:auto auto;align-items:center;column-gap:12px">Sound delay <b style="font-size:16px"><span id="lagOut">0</span> <small>ms</small></b><input type="range" id="lag" min="0" max="400" step="10" value="0" style="grid-column:1/-1;width:220px"></label>
-    <span class="msg" style="flex:1;min-width:220px">If the lit step runs ahead of what you hear (common with Bluetooth), raise this while a groove plays until each hit sounds as its step lights up. Saved on this device.</span>
-  </div>
-
-  <section class="panel mine" id="mine" aria-label="My grooves">
-    <div>
-      <h2 id="formTitle">Save this groove</h2>
-      <div id="signedOut" hidden>
-        <p>Sign in with Google to save your grooves and open them on any device.</p>
-        <a class="tool save" id="signIn" href="/login?next=/" style="display:inline-flex;align-items:center;text-decoration:none">Sign in to save</a>
-      </div>
-      <p id="offline" class="empty" hidden>Saving works when the app runs on its server.</p>
-      <form id="saveForm" hidden>
-        <label class="field">Name<input id="gName" maxlength="80" autocomplete="off" placeholder="e.g. Rumba from class"></label>
-        <label class="field">Description (optional)<textarea id="gDesc" maxlength="500" placeholder="Where it's from, e.g. https://youtube.com/watch?v=… at 2:10"></textarea></label>
-        <div class="row2">
-          <button class="tool save" id="saveBtn" type="submit">Save</button>
-          <button class="tool" id="saveNew" type="button" hidden>Save as new</button>
-          <span class="msg" id="saveMsg" aria-live="polite"></span>
-        </div>
-        <div class="ask" id="ask" hidden><p id="askText"></p><div class="row2"><button class="tool save" type="button" id="askYes"></button><button class="tool" type="button" id="askNo"></button></div></div>
-      </form>
-    </div>
-    <div id="listCol">
-      <h2>My grooves</h2>
-      <div class="who" id="who" hidden><span id="whoName"></span><form method="post" action="/logout"><button type="submit">Sign out</button></form></div>
-      <ul class="glist" id="glist"></ul>
-      <p class="empty" id="gEmpty" hidden>No saved grooves yet. Build one and press Save.</p>
-    </div>
-  </section>
-
-  <div class="below">
-    <div class="panel">
-      <h2>Groove as text</h2>
-      <p>One line per sound, a space between beats. <b>X</b> accent, <b>x</b> hit, <b>.</b> rest.</p>
-      <pre id="txt"></pre>
-      <div class="row2"><button class="tool" id="copy">Copy text</button><span class="msg" id="copyMsg" aria-live="polite"></span></div>
-      <p class="note">Keys: <kbd>Space</kbd> play/stop, <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo. Presets are simplified starting points, not transcriptions of a particular player.</p>
-    </div>
-  </div>
+<div class="app" id="app">
+  <aside class="lib" id="lib" aria-label="Grooves"></aside>
+  <main class="main" id="main"></main>
 </div>
+
+<dialog id="saveDlg">
+  <form method="dialog" id="saveForm" novalidate>
+    <div class="title" style="font-size:18px" id="sTitle">Save groove</div>
+    <label for="sName">Name</label><input type="text" id="sName" maxlength="80" autocomplete="off">
+    <label for="sDesc">Description (optional, links work)</label><textarea id="sDesc" rows="3" maxlength="500" placeholder="Where it's from, e.g. https://youtube.com/watch?v=… at 2:10"></textarea>
+    <p class="err" id="sErr" aria-live="polite"></p>
+    <div class="row2" style="margin-top:12px">
+      <button class="btn danger" type="button" id="sDel" hidden>Delete</button>
+      <span style="flex:1"></span>
+      <button class="btn" type="button" id="sCancel">Cancel</button>
+      <button class="btn solid" type="submit" id="sOk">Save</button>
+    </div>
+  </form>
+</dialog>
+<dialog id="askDlg">
+  <form method="dialog">
+    <p id="askText" style="margin:4px 0 16px;line-height:1.5"></p>
+    <div class="row2" style="justify-content:flex-end"><button class="btn" value="no" id="askNo"></button><button class="btn solid" value="yes" id="askYes"></button></div>
+  </form>
+</dialog>
+<dialog id="setDlg">
+  <form method="dialog">
+    <div class="title" style="font-size:18px">Settings</div>
+    <label for="lag">Sound delay: <b id="lagOut">0</b> ms</label>
+    <input type="range" id="lag" min="0" max="400" step="10" value="0" style="width:100%;accent-color:var(--acc)">
+    <p class="desc" style="margin-top:8px">If the lit step runs ahead of what you hear (common with Bluetooth), raise this until they line up. Saved on this device.</p>
+    <div id="account" style="margin-top:18px"></div>
+    <div class="row2" style="justify-content:flex-end;margin-top:16px"><button class="btn solid">Done</button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
 
 <script>
 {
-const ROWS=[
-  {id:'slap',name:'Slap',hint:'top corner',c:'var(--slap)'},
-  {id:'ghost',name:'Ghost',hint:'light tap',c:'var(--ghost)'},
-  {id:'bass',name:'Bass',hint:'centre, palm',c:'var(--bass)'}];
+const $=id=>document.getElementById(id);
+const ROWS=[{id:'slap',name:'Slap',hex:'#ff5d73'},{id:'ghost',name:'Ghost',hex:'#c9b79c'},{id:'bass',name:'Bass',hex:'#ff9a3c'}];
+const BPM_MIN=40,BPM_MAX=300; /* same range as the server (src/groove.ts) */
+const clampBpm=v=>Math.min(BPM_MAX,Math.max(BPM_MIN,Math.round(+v||100)));
+
+/* ---------- bars ---------- */
 /* Bar lengths come from the server (/api/meters, the meters table). This built-in copy draws the
    grid straight away and is used offline; the server's list replaces it when it arrives.
    groups: steps per beat group (each group start is a beat), step_div: steps per tempo beat,
    accents: accented step indexes, labels: one heading per step. */
 const METER_FALLBACK=[{"id":"44","name":"4/4, sixteenths","short_name":"4/4","groups":[4,4,4,4],"step_div":4,"accents":[],"labels":["1","e","&","a","2","e","&","a","3","e","&","a","4","e","&","a"]},{"id":"48","name":"4/4, eighths","short_name":"4/4 eighths","groups":[2,2,2,2],"step_div":2,"accents":[],"labels":["1","&","2","&","3","&","4","&"]},{"id":"128","name":"12/8, four beats","short_name":"12/8","groups":[3,3,3,3],"step_div":3,"accents":[],"labels":["1","·","·","2","·","·","3","·","·","4","·","·"]},{"id":"bul","name":"12-count compás, eighths","short_name":"12-count compás","groups":[2,2,2,2,2,2,2,2,2,2,2,2],"step_div":2,"accents":[0,6,12,16,20],"labels":["12","&","1","&","2","&","3","&","4","&","5","&","6","&","7","&","8","&","9","&","10","&","11","&"]}];
+/* shorter names for narrow screens */
+const NARROW={'44':'4/4 16ths','48':'4/4 8ths','128':'12/8','bul':'12 counts'};
 let METERS={};
-const escHtml=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function setMeters(list){
-  const next={},order=[];
+  const next={};
   for(const m of list){
     if(!Array.isArray(m.groups)||!m.groups.length||!(m.step_div>0))continue;
-    const starts=new Set();let s=0;for(const g of m.groups){starts.add(s);s+=g;}
+    const starts=new Set(),beat=[];let s=0;
+    m.groups.forEach((g,i)=>{starts.add(s);for(let k=0;k<g;k++)beat.push(i);s+=g;});
     /* Swing pairs steps (long-short), so it only makes sense when every beat group has an even number of steps. */
     const swings=m.step_div%2===0&&m.groups.every(g=>g%2===0);
-    next[m.id]={...m,steps:s,starts,swings,acc:Array.isArray(m.accents)?m.accents:[],labels:Array.isArray(m.labels)?m.labels:[]};
-    order.push(m.id);
+    next[m.id]={...m,steps:s,starts,beat,swings,acc:Array.isArray(m.accents)?m.accents:[],labels:Array.isArray(m.labels)?m.labels:[],narrow:NARROW[m.id]||m.short_name||m.name};
   }
   if(!Object.keys(next).length)return false;
-  METERS=next;
-  document.getElementById('meter').innerHTML=order.map(id=>METERS[id]).map(m=>`<option value="${escHtml(m.id)}">${escHtml(m.name)} (${m.steps} steps)</option>`).join('');
-  return true;
+  METERS=next;return true;
 }
 setMeters(METER_FALLBACK);
+
 const PRESETS=[
-  {name:'Backbeat',sub:'4/4',meter:'44',bpm:92,swing:0,rows:{
-    slap:'....X.......X...',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
-  {name:'Rumba flamenca',sub:'4/4',meter:'44',bpm:104,swing:15,rows:{
-    slap:'....X.......X..x',ghost:'..xx...x.x.x..x.',bass:'X.....x...x.....'}},
-  {name:'Pop rumba',sub:'4/4 8ths',meter:'48',bpm:116,swing:20,rows:{
-    slap:'..X...X.',ghost:'.x..x..x',bass:'X..x.x..'}},
-  /* Accents on 1, 2& and 4 (3+3+2 eighths). */
-  {name:'Rumba catalana',sub:'4/4 8ths',meter:'48',bpm:112,swing:10,rows:{
-    slap:'...X..X.',ghost:'.xx..x.x',bass:'X...x...'}}];
+  {name:'Backbeat',meter:'44',bpm:92,swing:0,rows:{slap:'....X.......X...',ghost:'..x....x.x....x.',bass:'X.....x...x.....'}},
+  {name:'Rumba flamenca',meter:'44',bpm:104,swing:15,rows:{slap:'....X.......X..x',ghost:'..xx...x.x.x..x.',bass:'X.....x...x.....'}},
+  {name:'Pop rumba',meter:'48',bpm:116,swing:20,rows:{slap:'..X...X.',ghost:'.x..x..x',bass:'X..x.x..'}}];
+const parse=s=>[...(s||'')].map(ch=>ch==='X'?2:ch==='x'?1:0);
+const fit=(a,n)=>{a=(Array.isArray(a)?a:[]).slice(0,n);while(a.length<n)a.push(0);return a;};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const linkify=s=>esc(s).replace(/https?:\/\/[^\s<"]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
+const clone=o=>JSON.parse(JSON.stringify(o));
 
-const $=id=>document.getElementById(id);
-const gridEl=$('grid');
-let cur,presetIx=0,hist=[],cells=[],heads=[];
-
-const parse=s=>[...s].map(ch=>ch==='X'?2:ch==='x'?1:0);
-/* Pads or trims every row to the bar's step count (e.g. after the server's bar list replaces the built-in one). */
-function fitGrid(c){const n=METERS[c.meter].steps;for(const r of ROWS){const a=(Array.isArray(c.grid[r.id])?c.grid[r.id]:[]).slice(0,n);while(a.length<n)a.push(0);c.grid[r.id]=a;}return c;}
-const firstPreset=()=>Math.max(0,PRESETS.findIndex(p=>METERS[p.meter]));
-function fromPreset(i){if(!METERS[PRESETS[i].meter])i=firstPreset();const p=PRESETS[i],m=METERS[p.meter];if(!m){const id=Object.keys(METERS)[0];return fitGrid({meter:id,bpm:92,swing:0,grid:{},preset:-1});}const g={};for(const r of ROWS)g[r.id]=parse(p.rows[r.id]).slice(0,m.steps);return{meter:p.meter,bpm:p.bpm,swing:p.swing,grid:g,preset:i,presetName:p.name};}
-/* Saves name their preset; older saves only stored its index in the old preset order. Unknown names clear it. */
-const OLD_PRESET_ORDER=['Backbeat','Rumba flamenca','Bulería','Festejo','Pop rumba'];
-function resolvePreset(c){
-  const name=c.preset>=0?(c.presetName??OLD_PRESET_ORDER[c.preset]):null;
-  c.preset=PRESETS.findIndex(p=>p.name===name&&p.meter===c.meter);
-  if(c.preset>=0){c.presetName=name;presetIx=c.preset;}else delete c.presetName;
+/* ---------- the open groove ----------
+   cur.src says where it came from: {type:'preset',name}, {type:'mine',id} (saved on the server) or {type:'new'}. */
+const fromPreset=(p,kit)=>({name:p.name,desc:'',meter:p.meter,bpm:p.bpm,swing:p.swing,kit:kit||'cajon',grid:Object.fromEntries(ROWS.map(r=>[r.id,parse(p.rows[r.id])])),src:{type:'preset',name:p.name}});
+const fromSaved=g=>{const n=METERS[g.meter]?.steps||0;return{name:g.name,desc:g.description||'',meter:g.meter,bpm:clampBpm(g.bpm),swing:g.swing,kit:g.kit==='drum-machine'?'drum-machine':'cajon',
+  grid:Object.fromEntries(ROWS.map(r=>[r.id,fit(parse(g.pattern?.[r.id]),n)])),src:{type:'mine',id:g.id}};};
+const valid=c=>c&&c.grid&&c.src&&METERS[c.meter]&&!(c.src.type==='preset'&&!PRESETS.some(p=>p.name===c.src.name&&p.meter===c.meter));
+let view='tracks',editing=false; /* view: tracks | edit | grooves (grooves = phone tab) */
+let hist=[],mine=[],account={state:'loading'}; /* account.state: loading | in | out | offline */
+let cur=store.get('cajon-cur',null),base=store.get('cajon-base',null);
+/* a groove in a bar only the server knows waits for the server's bar list */
+let pendingCur=cur&&cur.grid&&cur.src&&!METERS[cur.meter]?{cur,base}:null;
+function checkCur(){
+  if(!valid(cur)){cur=fromPreset(PRESETS[0]);base=null;}
+  for(const r of ROWS)cur.grid[r.id]=fit(cur.grid[r.id],METERS[cur.meter].steps);
+  cur.bpm=clampBpm(cur.bpm);cur.kit=cur.kit==='drum-machine'?'drum-machine':'cajon';cur.name=cur.name||'New groove';cur.desc=cur.desc||'';
+  /* the loaded version must belong to the open groove */
+  if(!base||!base.grid||JSON.stringify(base.src)!==JSON.stringify(cur.src))base=clone(cur);
 }
-
-function label(s){
-  const m=METERS[cur.meter];
-  return m.labels[s]??'';
-}
-
-function render(){
-  const m=METERS[cur.meter],n=m.steps;
-  gridEl.style.setProperty('--n',n);
-  let h='<div></div>';
-  for(let s=0;s<n;s++){const bs=m.starts.has(s),ac=m.acc.includes(s);h+=`<div class="hd${bs?' bs':''}${ac?' ac':''}">${escHtml(label(s))}</div>`;}
-  for(const r of ROWS){
-    h+=`<button class="lab" style="--c:${r.c}" data-a="${r.id}" aria-label="Hear ${r.name}"><i></i><span><b>${r.name}</b><small>${r.hint}</small></span></button>`;
-    for(let s=0;s<n;s++){
-      const v=cur.grid[r.id][s];
-      h+=`<button class="c${m.starts.has(s)?' bs':''}${v===1?' on':v===2?' acc':''}" style="--c:${r.c}" data-r="${r.id}" data-s="${s}" aria-label="${r.name} step ${s+1}"></button>`;
-    }
-  }
-  gridEl.innerHTML=h;
-  heads=[...gridEl.querySelectorAll('.hd')];
-  cells=[];gridEl.querySelectorAll('.c').forEach(el=>{(cells[+el.dataset.s]??=[]).push(el);});
-  syncControls();text();save();
-}
-
-function syncControls(){
-  $('bpm').value=cur.bpm;$('bpmOut').textContent=cur.bpm;
-  $('swing').value=cur.swing;$('swOut').textContent=cur.swing;
-  $('swing').disabled=!METERS[cur.meter].swings;
-  $('meter').value=cur.meter;
-  $('undo').disabled=!hist.length;
-  document.querySelectorAll('#presets .chip').forEach((b,i)=>b.setAttribute('aria-pressed',String(cur.preset===i)));
-  document.querySelectorAll('#kit .chip').forEach(b=>b.setAttribute('aria-pressed',String(cur.kit===b.dataset.k)));
-}
-
-function text(){
-  const m=METERS[cur.meter];
-  let st=0;const head='       '+m.groups.map(g=>{const t=label(st).padEnd(g).slice(0,g);st+=g;return t;}).join(' ');
-  const lines=ROWS.map(r=>(r.name+'      ').slice(0,7)+cur.grid[r.id].map((v,s)=>(s&&m.starts.has(s)?' ':'')+('.xX'[v])).join(''));
-  $('txt').textContent=[head,...lines].join('\n');
-}
-
-let pendingSaved=null;
-function save(){if(!pendingSaved){try{localStorage.setItem('cajon-grid',JSON.stringify(cur));}catch(e){}}window.onGrooveChange?.();}
-const meta=()=>({kit:cur.kit,savedId:cur.savedId,name:cur.name,desc:cur.desc});
-function snap(){hist.push(JSON.stringify(cur));if(hist.length>60)hist.shift();}
+checkCur();
+const save=()=>{store.set('cajon-cur',cur);store.set('cajon-base',base);};
+const setBase=()=>{base=clone(cur);save();};
+const PAT=g=>JSON.stringify([g.meter,g.bpm,+g.swing,g.kit,g.grid]);
+const dirty=()=>PAT(cur)!==PAT(base);
+function syncDirty(){const d=dirty();/* also called on tempo drags, which don't re-render */
+  document.querySelectorAll('[data-dirtyflag]').forEach(e=>e.hidden=!d);
+  document.querySelectorAll('[data-save]').forEach(e=>e.disabled=cur.src.type==='mine'&&!d);}
+const snap=()=>{hist.push(JSON.stringify({cur,base}));if(hist.length>60)hist.shift();};
+let toastT=0;
+function toast(t,undoable){const e=$('toast');e.textContent=t;
+  if(undoable){const b=document.createElement('button');b.textContent='Undo';b.dataset.undo='';e.append(' ',b);}
+  e.classList.toggle('act',!!undoable);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on','act'),undoable?6000:2500);}
 
 /* ---------- audio ---------- */
 let ac,master,nbuf;
@@ -329,13 +260,13 @@ function noise(t,type,f,q,peak,dec){
   s.buffer=nbuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;env(g,t,peak,dec);
   s.connect(fl);fl.connect(g);g.connect(master);s.start(t,Math.random()*.6);s.stop(t+dec+.05);
 }
+/* "Drum machine": the original synth sounds */
 const VOICE={
   bass:(t,v)=>{osc(t,118,50,.95*v,.45);noise(t,'lowpass',380,.7,.3*v,.05);noise(t,'bandpass',3600,1.3,.05*v,.14);},
-  tone:(t,v)=>{osc(t,250,185,.45*v,.17);osc(t,520,430,.12*v,.08,'triangle');noise(t,'bandpass',950,1.6,.3*v,.07);noise(t,'bandpass',4200,1.4,.07*v,.12);},
   slap:(t,v)=>{osc(t,340,210,.22*v,.06);noise(t,'bandpass',2300,.9,.75*v,.13);noise(t,'highpass',5200,.7,.28*v,.22);},
   ghost:(t,v)=>{noise(t,'bandpass',3300,1.1,.22*v,.045);noise(t,'highpass',6000,.7,.05*v,.06);}
 };
-/* 'Matched' kit: parameters fitted to a reference cajon recording (box modes ~75 and ~121 Hz, no pitch glide) */
+/* Fallback for "Cajon" while the samples load: parameters fitted to a reference cajon recording (box modes ~75 and ~121 Hz) */
 const MP={"bA":0.8,"bTau":0.045,"bHold":0.06,"bM2":0.6,"bH1":0.06,"bH2":0.015,"bClick":2.4,"bHi":0.1,"sA":0.3,"sTau":0.04,"sHold":0.05,"sM2":0.6,"sH1":0.3,"sH2":0.12,"sMid":1.6,"sMidTau":0.022,"sCrk":0.8,"sCrkTau":0.02,"sHi":0.7,"sHiTau":0.018,"gA":0.13,"gTau":0.05,"gHold":0.05,"gM2":0.6,"gH1":0.35,"gH2":0.5,"gMid":0.7,"gMidTau":0.022,"gCrk":0.12,"gCrkTau":0.03,"gHi":0.09,"gHiTau":0.025};
 function makeVoices(ac,master,nbuf){
   const P=MP;
@@ -350,46 +281,40 @@ function makeVoices(ac,master,nbuf){
   };
 }
 let MV=null;
-/* Cajon set: recorded one-shots (see public/sounds/CREDITS.md); Play waits briefly for them.
+/* Cajon set: recorded one-shots (see /sounds/CREDITS.md); Play waits briefly for them.
    If they can't load, the fitted synth above plays instead and the next Play retries. */
 const SAMPLE={};let samplesP=null;
 function loadSamples(){
-  /* Opus (.ogg, ~8 KB each) first; only if the browser can't decode it (older Safari) fetch the .wav. */
+  /* Opus (.ogg, ~8 KB each) first; only if the browser can't decode it (older Safari) fetch the .wav.
+     decodeAudioData in its callback form, because older Safari's returns no promise. */
+  const dec=b=>new Promise((ok,no)=>ac.decodeAudioData(b,ok,no));
   const bytes=f=>fetch(`/sounds/${f}`).then(r=>{if(!r.ok)throw new Error(`${f}: HTTP ${r.status}`);return r.arrayBuffer();});
-  const get=f=>bytes(f).then(b=>ac.decodeAudioData(b));
   samplesP??=Promise.all(['bass','slap','ghost'].map(id=>
-    bytes(`${id}.ogg`).then(b=>ac.decodeAudioData(b).catch(()=>get(`${id}.wav`))).then(buf=>{SAMPLE[id]=buf;})))
+    bytes(`${id}.ogg`).then(dec).catch(()=>bytes(`${id}.wav`).then(dec)).then(buf=>{SAMPLE[id]=buf;})))
     .catch(e=>{console.warn('Cajon samples did not load; using the synth.',e);samplesP=null;});
   return samplesP;
 }
 /* Resolves once the samples are ready (or after 1.5 s), so a loop doesn't switch sound mid-bar. */
 const samplesReady=()=>cur.kit==='drum-machine'?null:Promise.race([loadSamples(),new Promise(r=>setTimeout(r,1500))]);
 const playSample=id=>(t,v)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SAMPLE[id];g.gain.value=v;s.connect(g);g.connect(master);s.start(t);};
-const rawVoice=id=>cur.kit==='drum-machine'||id==='tone'?VOICE[id]:SAMPLE[id]?playSample(id):(MV||(MV=makeVoices(ac,master,nbuf)))[id];
+const rawVoice=id=>cur.kit==='drum-machine'?VOICE[id]:SAMPLE[id]?playSample(id):(MV||(MV=makeVoices(ac,master,nbuf)))[id];
 /* Ghosts are light taps: turned down in both sets (drum machine ghost to 60%, recorded ghost to 2/3). */
 const ROW_LEVEL={ghost:.6},CAJON_LEVEL={ghost:2/3};
 const voice=id=>{const f=rawVoice(id),k=(cur.kit==='drum-machine'?ROW_LEVEL:SAMPLE[id]?CAJON_LEVEL:{})[id]??1;return (t,v)=>f(t,v*k);};
 function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
+let clickOn=store.get('cajon-click',false)===true;
 let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1;
-function dur(s){
-  const m=METERS[cur.meter],base=60/cur.bpm/m.step_div;
-  if(!m.swings)return base;
-  const k=cur.swing/300;return s%2?base*(1-k):base*(1+k);
-}
+function dur(s){const m=METERS[cur.meter],b=60/cur.bpm/m.step_div;if(!m.swings)return b;const k=cur.swing/300;return s%2?b*(1-k):b*(1+k);}
 function schedule(){
   const m=METERS[cur.meter];
   while(nextT<ac.currentTime+.12){
     if(step>=m.steps)step=0;
     for(const r of ROWS){const v=cur.grid[r.id][step];if(v)voice(r.id)(nextT,v===2?1:.55);}
-    if($('click').checked&&m.starts.has(step))tick(nextT,step===0);
+    if(clickOn&&m.starts.has(step))tick(nextT,step===0);
     queue.push({s:step,t:nextT});
     nextT+=dur(step);step=(step+1)%m.steps;
   }
-}
-function show(s){
-  if(lastShown>=0){(cells[lastShown]||[]).forEach(e=>e.classList.remove('now'));heads[lastShown]?.classList.remove('now');}
-  (cells[s]||[]).forEach(e=>e.classList.add('now'));heads[s]?.classList.add('now');lastShown=s;
 }
 /* The speakers play a sound some time after the audio clock schedules it (much longer on Bluetooth),
    so light each step when it is actually heard, not when it is handed to the audio system. */
@@ -398,103 +323,77 @@ function heardTime(){
   if(ts&&ts.contextTime>0&&ts.performanceTime>0)return ts.contextTime+(performance.now()-ts.performanceTime)/1000;
   return ac.currentTime-(ac.outputLatency||0)-(ac.baseLatency||0);
 }
-let lag=0;
-try{lag=Math.max(0,Math.min(400,+localStorage.getItem('cajon-lag')||0));}catch(e){}
+let lag=Math.max(0,Math.min(400,+store.get('cajon-lag',0)||0));
 $('lag').value=lag;$('lagOut').textContent=lag;
-$('lag').oninput=e=>{lag=+e.target.value;$('lagOut').textContent=lag;try{localStorage.setItem('cajon-lag',String(lag));}catch(err){}};
-function frame(){
-  const now=heardTime()-lag/1000;
-  while(queue.length&&queue[0].t<=now)show(queue.shift().s);
-  if(playing)requestAnimationFrame(frame);
+$('lag').oninput=e=>{lag=+e.target.value;$('lagOut').textContent=lag;store.set('cajon-lag',lag);};
+/* elements lit per step, filled by render */
+let lit=[];
+function show(s){
+  if(lastShown>=0)(lit[lastShown]||[]).forEach(e=>e.classList.remove('now'));
+  if(s>=0)(lit[s]||[]).forEach(e=>e.classList.add('now'));
+  lastShown=s;
 }
+function frame(){const now=heardTime()-lag/1000;while(queue.length&&queue[0].t<=now)show(queue.shift().s);if(playing)requestAnimationFrame(frame);}
+let starting=false;
 async function start(){
-  try{initAudio();}catch(e){$('copyMsg').textContent='Audio is not available in this browser.';return;}
-  await samplesReady();
-  if(playing)return;
-  playing=true;step=0;queue=[];nextT=ac.currentTime+.06;
-  schedule();timer=setInterval(schedule,25);requestAnimationFrame(frame);
-  $('play').setAttribute('aria-label','Stop');$('playIcon').innerHTML='<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
+  if(starting)return;
+  try{initAudio();}catch(e){toast('Audio is not available in this browser');return;}
+  starting=true;syncPlay();await samplesReady();
+  if(!starting||playing)return; /* stopped while the samples loaded */
+  starting=false;
+  playing=true;step=0;queue=[];nextT=ac.currentTime+.08;schedule();timer=setInterval(schedule,25);requestAnimationFrame(frame);syncPlay();
 }
-function stop(){
-  playing=false;clearInterval(timer);queue=[];show(-1);lastShown=-1;
-  $('play').setAttribute('aria-label','Play');$('playIcon').innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
-}
+function stop(){starting=false;playing=false;clearInterval(timer);queue=[];show(-1);syncPlay();}
+const toggle=()=>playing||starting?stop():start();
 async function audition(id,v){try{initAudio();await samplesReady();voice(id)(ac.currentTime+.01,v===2?1:.6);}catch(e){}}
+const PLAY='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const STOP='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2.5"/></svg>'; /* play/stop is one button */
+function syncPlay(){document.querySelectorAll('[data-play]').forEach(b=>{const on=playing||starting;b.innerHTML=on?STOP:PLAY;b.setAttribute('aria-label',on?'Stop':'Play');});}
 
-/* ---------- events ---------- */
-gridEl.addEventListener('click',e=>{
-  const a=e.target.closest('[data-a]');if(a){audition(a.dataset.a,2);return;}
-  const c=e.target.closest('.c');if(!c)return;
-  snap();
-  const r=c.dataset.r,s=+c.dataset.s,v=(cur.grid[r][s]+1)%3;
-  cur.grid[r][s]=v;cur.preset=-1;
-  c.classList.toggle('on',v===1);c.classList.toggle('acc',v===2);
-  if(v&&!playing)audition(r,v);
-  syncControls();text();save();
-});
-$('play').onclick=()=>playing?stop():start();
-$('bpm').oninput=e=>{cur.bpm=+e.target.value;$('bpmOut').textContent=cur.bpm;save();};
-$('swing').oninput=e=>{cur.swing=+e.target.value;$('swOut').textContent=cur.swing;save();};
-$('meter').onchange=e=>{
-  snap();const from=cur.meter,m=METERS[e.target.value];cur.meter=e.target.value;cur.preset=-1;
+/* ---------- edits ---------- */
+function setBpm(v){cur.bpm=clampBpm(v);save();syncDirty();document.querySelectorAll('[data-bpm]').forEach(e=>e.textContent=cur.bpm);document.querySelectorAll('[data-bpmr]').forEach(r=>{if(+r.value!==cur.bpm)r.value=cur.bpm;r.style.setProperty('--p',(cur.bpm-BPM_MIN)/(BPM_MAX-BPM_MIN)*100+'%');});}
+function cycle(r,s){snap();const v=(cur.grid[r][s]+1)%3;cur.grid[r][s]=v;if(v&&!playing)audition(r,v);changed();}
+function changeMeter(id){
+  snap();const fm=METERS[cur.meter],m=METERS[id],even=x=>x.groups.every(n=>n===x.groups[0]);
+  const same=fm.groups.length===m.groups.length&&even(fm)&&even(m)&&(fm.groups[0]%m.groups[0]===0||m.groups[0]%fm.groups[0]===0);
   for(const r of ROWS){
     const g=cur.grid[r.id];let a;
-    const fm=METERS[from],even=x=>x.groups.every(n=>n===x.groups[0]);
-    if(fm&&fm.groups.length===m.groups.length&&even(fm)&&even(m)&&(fm.groups[0]%m.groups[0]===0||m.groups[0]%fm.groups[0]===0)){
+    if(same){
       /* Same beats at a finer or coarser resolution (e.g. 4/4 sixteenths <-> eighths): keep each hit on its place in the beat. */
       const a1=fm.groups[0],a2=m.groups[0];a=Array(m.steps).fill(0);
       g.forEach((v,i)=>{const pos=(i%a1)/a1*a2;if(v&&Number.isInteger(pos))a[Math.floor(i/a1)*a2+pos]=v;});
-    }else{a=g.slice(0,m.steps);while(a.length<m.steps)a.push(0);}
+    }else a=fit(g,m.steps);
     cur.grid[r.id]=a;}
-  if(playing){step=0;}render();
-};
-$('undo').onclick=()=>{if(!hist.length)return;const keep=meta(),prev=JSON.parse(hist.pop());cur=prev;cur.kit=keep.kit;
-  if((prev.savedId||0)===(keep.savedId||0)){cur.name=keep.name;cur.desc=keep.desc;}else{cur.savedId=prev.savedId||0;cur.name=prev.name||'';cur.desc=prev.desc||'';window.onGrooveUndo?.();}
-  render();};
-$('kit').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;cur.kit=b.dataset.k;syncControls();save();if(!playing)audition('slap',2);});
-$('clear').onclick=()=>{snap();for(const r of ROWS)cur.grid[r.id]=cur.grid[r.id].map(()=>0);cur.preset=-1;render();};
-$('reset').onclick=()=>{snap();const keep=meta();cur=fromPreset(presetIx);Object.assign(cur,keep);render();};
-let copyT=0;
-$('copy').onclick=async()=>{
-  clearTimeout(copyT);
-  try{await navigator.clipboard.writeText($('txt').textContent);$('copyMsg').textContent='Copied';copyT=setTimeout(()=>{$('copyMsg').textContent='';},2000);}
-  catch(e){$('copyMsg').textContent='Copy was blocked here; select the text above instead.';}
-};
-document.addEventListener('keydown',e=>{
-  if(e.target.matches('input,select,textarea,button,a'))return;
-  if(e.code==='Space'){e.preventDefault();playing?stop():start();}
-  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click();}
-});
-
-$('presets').innerHTML=PRESETS.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="false">${p.name}<small>${p.sub}</small></button>`).join('');
-$('presets').addEventListener('click',e=>{
-  const b=e.target.closest('[data-p]');if(!b)return;
-  if(!METERS[PRESETS[+b.dataset.p].meter])return;
-  snap();const kit=cur.kit;presetIx=+b.dataset.p;cur=fromPreset(presetIx);cur.kit=kit;cur.savedId=0;cur.name='';cur.desc='';step=0;render();
-});
-
-window.claude?.hot?.snapshot?.(()=>cur);
-function boot(data){
-  let saved=data&&data.grid?data:null;
-  if(!saved){try{saved=JSON.parse(localStorage.getItem('cajon-grid')||'null');}catch(e){}}
-  /* A groove in a bar only the server knows: keep it aside (and don't overwrite it) until the server's list arrives. */
-  if(saved&&saved.grid&&!METERS[saved.meter])pendingSaved=saved;
-  cur=saved&&METERS[saved.meter]&&saved.grid?saved:fromPreset(firstPreset());
-  fitGrid(cur);
-  resolvePreset(cur);
-  cur.kit=cur.kit==='synth'||cur.kit==='drum-machine'?'drum-machine':'cajon';
-  cur.name=cur.name||'';cur.desc=cur.desc||'';if(!(cur.savedId>0))cur.savedId=0;
-  render();
+  cur.meter=id;if(!m.swings)cur.swing=0;step=0;changed();
 }
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
-/* ---------- saved grooves (needs the app's server: /api/*) ---------- */
-const KIT_LABEL={'cajon':'Cajon','drum-machine':'Drum machine'};
-let mine=[],lastSaved='',signedIn=false;
-const cleanName=s=>s.trim().replace(/\s+/g,' ');
-const payload=()=>({name:cleanName(cur.name),description:cur.desc.trim(),meter:cur.meter,bpm:cur.bpm,swing:cur.swing,kit:cur.kit,
-  pattern:Object.fromEntries(ROWS.map(r=>[r.id,cur.grid[r.id].map(v=>'.xX'[v]).join('')]))});
-const contentOf=p=>JSON.stringify([p.meter,p.bpm,p.swing,p.kit,ROWS.map(r=>p.pattern[r.id]),cleanName(p.name),(p.description||'').trim()]);
-const content=()=>contentOf(payload());
+function changed(){pendingCur=null;save();render();}
+function undo(){if(!hist.length)return;const s=JSON.parse(hist.pop());cur=s.cur;base=s.base;save();renderLib();render();}
+/* a newly opened groove always starts on beat 1, even mid-playback */
+function restartBar(){step=0;if(playing){queue=[];nextT=ac.currentTime+.06;}}
+function openGroove(next){
+  const lost=dirty()?cur.name:null;
+  pendingCur=null;snap();cur=next;restartBar();
+  setBase();view=editing?'edit':'tracks';renderLib();render();window.scrollTo(0,0);
+  if(lost)toast(`Unsaved changes to “${lost}” discarded.`,true);
+}
+function openItem(kind,i){
+  if(kind==='preset')openGroove(fromPreset(PRESETS[i],cur.kit)); /* keep the chosen sound */
+  else openMine(mine[i]);
+}
+async function openMine(g){
+  if(!g)return;
+  if(!METERS[g.meter])await loadMeters(true); /* a bar added after this page loaded */
+  if(!METERS[g.meter]){toast('This groove uses a bar length this page can’t load right now.');return;}
+  openGroove(fromSaved(g));
+}
+function newGroove(){
+  const m=METERS[cur.meter];
+  openGroove({name:'New groove',desc:'',meter:cur.meter,bpm:100,swing:0,kit:cur.kit,grid:Object.fromEntries(ROWS.map(r=>[r.id,Array(m.steps).fill(0)])),src:{type:'new'}});
+  view='edit';editing=true;render();
+}
+function revert(){if(!dirty())return;snap();const src=cur.src,name=cur.name,desc=cur.desc;cur=clone(base);cur.src=src;cur.name=name;cur.desc=desc;save();}
+
+/* ---------- server ---------- */
 /* Returns status 0 when the server can't be reached, so callers can say so instead of hanging. */
 async function api(method,path,body,fresh){
   let res;
@@ -503,134 +402,229 @@ async function api(method,path,body,fresh){
   let data=null;try{data=await res.json();}catch(e){}
   return{status:res.status,data:data||{}};
 }
-function setMsg(text,isErr){$('saveMsg').textContent=text;$('saveMsg').className='msg'+(isErr?' err':'');}
-function status(){
-  if(!signedIn)return;
-  $('saveNew').hidden=!cur.savedId;
-  $('formTitle').textContent=cur.savedId?'Editing saved groove':'Save this groove';
-  if($('gName').value!==cur.name)$('gName').value=cur.name;
-  if($('gDesc').value!==cur.desc)$('gDesc').value=cur.desc;
-  if(cur.savedId)setMsg(content()===lastSaved?'Saved':'Unsaved changes');
-  else if(!$('saveMsg').classList.contains('err'))setMsg('');
-  document.querySelectorAll('#glist li').forEach(li=>li.classList.toggle('open',+li.dataset.id===cur.savedId));
-}
-window.onGrooveChange=status;
-window.onGrooveUndo=()=>{const g=mine.find(g=>g.id===cur.savedId);lastSaved=g?contentOf(g):'';};
-function hideAsk(){$('ask').hidden=true;}
-function ask(text,yes,no,onYes,onNo){
-  $('askText').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=no;
-  $('askYes').onclick=()=>{hideAsk();onYes();};$('askNo').onclick=()=>{hideAsk();onNo();};
-  $('ask').hidden=false;$('askYes').focus();
-}
-function linkify(el,text){
-  el.textContent='';
-  for(const part of text.split(/(https?:\/\/[^\s<>"]+)/)){
-    if(/^https?:\/\//.test(part)){const a=document.createElement('a');a.href=part;a.textContent=part;a.target='_blank';a.rel='noopener noreferrer';el.append(a);}
-    else if(part)el.append(document.createTextNode(part));
-  }
-}
-async function openGroove(g){
-  if(!METERS[g.meter])await loadMeters(true);
-  const m=METERS[g.meter];
-  if(!m){setMsg('This groove uses a bar length this page can’t load right now. Try again in a moment.',true);return;}
-  snap();
-  cur={meter:g.meter,bpm:g.bpm,swing:g.swing,kit:g.kit,preset:-1,savedId:g.id,name:g.name,desc:g.description||'',
-    grid:Object.fromEntries(ROWS.map(r=>[r.id,parse((g.pattern[r.id]||'').padEnd(m.steps,'.')).slice(0,m.steps)]))};
-  step=0;lastSaved=content();hideAsk();setMsg('');render();
-}
-function renderList(){
-  const ul=$('glist');ul.textContent='';
-  $('gEmpty').hidden=mine.length>0;
-  for(const g of mine){
-    const li=document.createElement('li');li.dataset.id=g.id;
-    const b=document.createElement('b');b.textContent=g.name;
-    const meta=document.createElement('span');meta.className='meta';meta.textContent=`${METERS[g.meter]?.short_name||g.meter} · ${g.bpm} bpm${g.swing?` · swing ${g.swing}%`:''} · ${KIT_LABEL[g.kit]||g.kit}`;
-    const acts=document.createElement('div');acts.className='acts';
-    const op=document.createElement('button');op.className='tool';op.type='button';op.textContent='Open';op.onclick=()=>openGroove(g);
-    const del=document.createElement('button');del.className='tool';del.type='button';del.textContent='Delete';
-    let armed=0;
-    del.onclick=async()=>{
-      if(!armed){del.textContent='Confirm delete';armed=setTimeout(()=>{armed=0;del.textContent='Delete';},3000);return;}
-      clearTimeout(armed);const r=await api('DELETE',`/api/grooves/${g.id}`);
-      if(r.status===204||r.status===404){if(cur.savedId===g.id){cur.savedId=0;save();}await loadList();}else setMsg(r.status?'Could not delete it. Try again.':'Offline: can’t reach the server.',true);
-    };
-    acts.append(op,del);
-    li.append(b,acts,meta);
-    if(g.description){const d=document.createElement('p');d.className='desc';linkify(d,g.description);li.append(d);}
-    ul.append(li);
-  }
-  status();
-}
+const cleanName=s=>s.trim().replace(/\s+/g,' ');
+const payload=(g,name,desc)=>({name:cleanName(name??g.name),description:(desc??g.desc).trim(),meter:g.meter,bpm:g.bpm,swing:+g.swing,kit:g.kit,
+  pattern:Object.fromEntries(ROWS.map(r=>[r.id,g.grid[r.id].map(v=>'.xX'[v]).join('')]))});
+const failMsg=r=>r.status===0?'Offline: can’t reach the server. Try again when you’re connected.':r.data.message||'Could not save it. Try again.';
 async function loadList(){
   const r=await api('GET','/api/grooves');
-  if(r.status===401){showSignedOut();return;}
-  if(r.status!==200){setMsg(r.status?'Could not load your grooves. Try again in a moment.':'Offline: can’t reach the server.',true);return;}
+  if(r.status===401){signedOut();return;}
+  if(r.status!==200){toast(r.status?'Could not load your grooves. Try again in a moment.':'Offline: can’t reach the server.');return;}
   mine=r.data.grooves||[];
-  const open=mine.find(g=>g.id===cur.savedId);
-  if(cur.savedId&&!open){cur.savedId=0;save();}
-  if(open)lastSaved=contentOf(open);
-  renderList();
+  /* deleted on another device: keep it open as an unsaved groove */
+  if(cur.src.type==='mine'&&!mine.some(g=>g.id===cur.src.id)){cur.src={type:'new'};base.src=cur.src;save();}
+  renderLib();if(view==='grooves')render();
 }
-function showSignedOut(){signedIn=false;$('signedOut').hidden=false;$('saveForm').hidden=true;$('who').hidden=true;$('listCol').hidden=true;$('mine').classList.add('solo');}
-async function doSave(asNew){
-  hideAsk();
-  const body=payload();
-  if(!body.name){setMsg('Give the groove a name first.',true);$('gName').focus();return;}
-  const editing=cur.savedId&&!asNew;
-  setMsg('Saving…');
-  const r=editing?await api('PUT',`/api/grooves/${cur.savedId}`,body):await api('POST','/api/grooves',body);
-  if(r.status===200||r.status===201){cur.savedId=r.data.groove.id;cur.name=r.data.groove.name;await loadList();save();return;}
-  if(r.status===401){showSignedOut();return;}
-  if(r.status===0){setMsg('Offline: can’t reach the server. Try again when you’re connected.',true);return;}
-  if(r.status===404&&editing){cur.savedId=0;save();setMsg('That groove was deleted. Press Save to save it again.',true);await loadList();return;}
-  if(r.status===400){setMsg(r.data.message||'Could not save it.',true);return;}
-  if(r.status===409&&r.data.error==='name_taken'){setMsg(`You already have a groove called “${r.data.existing.name}”. Choose another name.`,true);$('gName').focus();return;}
-  if(r.status===409&&r.data.error==='duplicate'){
-    const x=r.data.existing,existing=()=>mine.find(g=>g.id===x.id);
-    setMsg('');
-    if(editing){
-      ask(`“${x.name}” is already saved with exactly this groove.`,`Open “${x.name}”`,'Keep editing',()=>{const g=existing();if(g)openGroove(g);},()=>{});
-    }else{
-      ask(`This groove is already saved as “${x.name}”.`,`Rename it to “${body.name}”`,`Keep “${x.name}”`,
-        async()=>{const old=existing();const rr=await api('PUT',`/api/grooves/${x.id}`,{...body,description:body.description||(old&&old.description)||''});
-          if(rr.status===200){await loadList();const g=mine.find(g=>g.id===x.id);if(g)openGroove(g);setMsg(`Renamed to “${body.name}”`);}
-          else if(rr.status===409)setMsg(`You already have a groove called “${rr.data.existing.name}”. Choose another name.`,true);
-          else setMsg(rr.status?(rr.data.message||'Could not rename it.'):'Offline: can’t reach the server.',true);},
-        ()=>{const g=existing();if(g){openGroove(g);setMsg(`Kept “${g.name}”`);}});
+/* the open groove keeps its link to the saved copy: saving after signing in again still updates it */
+function signedOut(){account={state:'out'};mine=[];renderLib();render();}
+const sortMine=()=>mine.sort((a,b)=>a.name.localeCompare(b.name,undefined,{sensitivity:'base'}));
+function afterSave(g,msg){
+  const i=mine.findIndex(x=>x.id===g.id);if(i>=0)mine[i]=g;else mine.push(g);
+  sortMine();
+  cur.src={type:'mine',id:g.id};cur.name=g.name;cur.desc=g.description||'';cur.bpm=clampBpm(g.bpm);
+  setBase();hist=[];renderLib();render();toast(msg);
+}
+function ask(text,yes,no){
+  $('askText').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=no;$('askDlg').returnValue='';$('askDlg').showModal();
+  /* 'yes', 'no', or '' when dismissed with Escape */
+  return new Promise(ok=>$('askDlg').addEventListener('close',()=>ok($('askDlg').returnValue),{once:true}));
+}
+/* the same groove is already saved under another name: offer to rename that one, or open it */
+async function onDuplicate(x,body,editingSaved){
+  const old=mine.find(g=>g.id===x.id);
+  if(editingSaved){if(await ask(`“${x.name}” is already saved with exactly this groove.`,`Open “${x.name}”`,'Keep editing')==='yes'&&old)openGroove(fromSaved(old));return;}
+  const a=await ask(`This groove is already saved as “${x.name}”.`,`Rename it to “${body.name}”`,`Keep “${x.name}”`);
+  if(!a)return;
+  if(a==='yes'){
+    const r=await api('PUT',`/api/grooves/${x.id}`,{...body,description:body.description||old?.description||''});
+    if(r.status===200){if(cur.src.type!=='mine')snap();afterSave(r.data.groove,`Renamed to “${r.data.groove.name}”`);}
+    else toast(r.status===409?`You already have a groove called “${r.data.existing.name}”.`:failMsg(r));
+  }else if(old){openGroove(fromSaved(old));toast(`Kept “${old.name}”`);}
+}
+/* Save: one of my grooves is updated in place; a preset or a new groove needs a name, so it asks */
+async function saveClick(){
+  if(account.state==='offline'){toast('Saving works when the app runs on its server.');return;}
+  if(account.state!=='in'){if('yes'===await ask('Sign in with Google to save your grooves and open them on any device. What you have open stays here.','Sign in','Not now'))location.href='/login?next=/';return;}
+  if(cur.src.type!=='mine'){openSave('new');return;}
+  const body=payload(cur),r=await api('PUT',`/api/grooves/${cur.src.id}`,body);
+  if(r.status===200){afterSave(r.data.groove,'Saved');return;}
+  if(r.status===401){signedOut();toast('Signed out. Sign in again to save.');return;}
+  if(r.status===404){cur.src={type:'new'};base.src=cur.src;save();await loadList();toast('That groove was deleted. Save it again to keep it.');render();return;}
+  if(r.status===409&&r.data.error==='duplicate'){onDuplicate(r.data.existing,body,true);return;}
+  toast(r.status===409?`You already have a groove called “${r.data.existing.name}”.`:failMsg(r));
+}
+/* the name dialog: mode 'new' saves a copy under a name, 'details' renames / describes or deletes my saved groove */
+let saveMode='new',delArmed=0;
+function openSave(mode){saveMode=mode;
+  $('sTitle').textContent=mode==='details'?'Name and notes':cur.src.type==='mine'?'Save as a new groove':'Save to My grooves';
+  $('sName').value=mode==='details'||cur.src.type==='new'?cur.name:cur.src.type==='mine'?cur.name+' (copy)':cur.name+' (mine)';
+  $('sDesc').value=mode==='details'?cur.desc:'';$('sErr').textContent='';
+  $('sOk').textContent=mode==='details'?'Done':'Save';$('sOk').disabled=false;
+  $('sDel').hidden=mode!=='details';$('sDel').textContent='Delete';clearTimeout(delArmed);delArmed=0;
+  $('saveDlg').showModal();$('sName').select();
+}
+$('sCancel').onclick=()=>$('saveDlg').close();
+$('sName').addEventListener('input',()=>{$('sErr').textContent='';});
+$('sName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('saveForm').requestSubmit();}});
+$('saveForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if($('sOk').disabled)return; /* a save is already on its way */
+  const name=cleanName($('sName').value),desc=$('sDesc').value.trim();
+  if(!name){$('sErr').textContent='Give the groove a name.';$('sName').focus();return;}
+  const details=saveMode==='details'&&cur.src.type==='mine';
+  /* details change only the name and notes: send the saved version's pattern, not unsaved edits */
+  const saved=details&&mine.find(g=>g.id===cur.src.id);
+  if(details&&!saved){$('sErr').textContent='That groove was deleted.';return;}
+  const body=details?payload(fromSaved(saved),name,desc):payload(cur,name,desc);
+  $('sOk').disabled=true;$('sErr').textContent='Saving…';
+  const r=details?await api('PUT',`/api/grooves/${cur.src.id}`,body):await api('POST','/api/grooves',body);
+  $('sOk').disabled=false;$('sErr').textContent='';
+  if(r.status===200||r.status===201){
+    $('saveDlg').close();
+    if(details){
+      /* only the name and notes changed: unsaved pattern edits stay unsaved */
+      const g=r.data.groove,i=mine.findIndex(x=>x.id===g.id);if(i>=0)mine[i]=g;sortMine();
+      cur.name=base.name=g.name;cur.desc=base.desc=g.description||'';save();renderLib();render();toast('Updated');
     }
+    else afterSave(r.data.groove,'Saved to My grooves');
     return;
   }
-  setMsg('Could not save it. Try again.',true);
+  if(r.status===409&&r.data.error==='name_taken'){$('sErr').textContent=`You already have a groove called “${r.data.existing.name}”. Pick another name.`;$('sName').focus();return;}
+  if(r.status===409&&r.data.error==='duplicate'){$('saveDlg').close();onDuplicate(r.data.existing,body,details);return;}
+  if(r.status===401){$('saveDlg').close();signedOut();toast('Signed out. Sign in again to save.');return;}
+  if(r.status===404&&details){$('saveDlg').close();cur.src={type:'new'};base.src=cur.src;save();await loadList();render();toast('That groove was deleted.');return;}
+  $('sErr').textContent=failMsg(r);
+});
+$('sDel').onclick=async()=>{
+  if(!delArmed){$('sDel').textContent='Tap again to delete';delArmed=setTimeout(()=>{delArmed=0;$('sDel').textContent='Delete';},3000);return;}
+  clearTimeout(delArmed);delArmed=0;
+  const id=cur.src.id,r=await api('DELETE',`/api/grooves/${id}`);
+  if(r.status===204||r.status===404){$('saveDlg').close();mine=mine.filter(g=>g.id!==id);cur.src={type:'new'};base.src=cur.src;save();renderLib();render();toast('Deleted. It stays open until you switch grooves.');}
+  else $('sErr').textContent=r.status?'Could not delete it. Try again.':'Offline: can’t reach the server.';
+};
+
+/* ---------- library ---------- */
+function thumb(grid,meter){const m=METERS[meter],n=Math.min(8,m?.steps||8),k=(m?.steps||8)/n;let h='';
+  for(const r of ROWS)for(let i=0;i<8;i++){const v=i<n?grid[r.id]?.[Math.floor(i*k)]:0;h+=`<i style="background:${v?r.hex:'transparent'};opacity:${v===2?1:.55}"></i>`;}return h;}
+const sub=(meter,bpm)=>`${METERS[meter]?.narrow||meter} · ${clampBpm(bpm)} bpm`;
+function libList(){
+  const s=cur.src;
+  const item=(key,on,grid,meter,name,bpm)=>`<button class="item" data-open="${key}" aria-current="${on}"><span class="thumb" aria-hidden="true">${thumb(grid,meter)}</span><span><b>${esc(name)}</b><small>${esc(sub(meter,bpm))}</small></span></button>`;
+  const presets=PRESETS.map((p,i)=>METERS[p.meter]?item(`preset:${i}`,s.type==='preset'&&s.name===p.name,fromPreset(p).grid,p.meter,p.name,p.bpm):'').join('');
+  let my;
+  if(account.state==='in')my=mine.length?mine.map((g,i)=>item(`mine:${i}`,s.type==='mine'&&s.id===g.id,Object.fromEntries(ROWS.map(r=>[r.id,parse(g.pattern?.[r.id])])),g.meter,g.name,g.bpm)).join(''):'<p class="empty">Nothing saved yet. Edit a groove and tap Save, or start a new one.</p>';
+  else if(account.state==='out')my='<p class="empty">Sign in with Google to save your grooves and open them on any device.</p><a class="btn solid signin" href="/login?next=/">Sign in</a>';
+  else if(account.state==='offline')my='<p class="empty">Saving works when the app runs on its server.</p>';
+  else my='<p class="empty">Loading…</p>';
+  return `<button class="item newg" data-new><span class="thumb plus" aria-hidden="true">+</span><span><b>New groove</b><small>Start from an empty grid</small></span></button>
+  <h2>Presets</h2>${presets}
+  <h2>My grooves</h2>${my}
+  <p class="credit">Cajon samples by <a href="https://freesound.org/people/OldBassMan/packs/9321/" target="_blank" rel="noopener">OldBassMan</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Presets are simplified starting points.</p>`;
 }
+function renderLib(){$('lib').innerHTML=`<div class="top" style="padding:0 0 4px"><div class="brand">Cajon Grooves</div></div>${libList()}`;}
+function renderAccount(){
+  $('account').innerHTML=account.state==='in'?`<p class="desc">Signed in as ${esc(account.email)}</p><button class="btn" formaction="/logout" formmethod="post" style="margin-top:8px">Sign out</button>`
+    :account.state==='out'?'<a class="btn signin" href="/login?next=/">Sign in with Google</a>':'';
+}
+
+/* ---------- page ---------- */
+const topbar=()=>`<div class="top">
+  <div class="brand">${view==='grooves'?'Grooves':view==='edit'?'Edit':'Tracks'}</div>
+  <div class="seg deskonly" role="group" aria-label="View"><button data-tab="tracks" aria-pressed="${!editing}">Tracks</button><button data-tab="edit" aria-pressed="${editing}">Edit</button></div>
+  <button class="icon" data-settings aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>`;
+const SWINGS=[0,10,15,20,30,40,50];
+const metaLine=()=>{const m=METERS[cur.meter];return `<span class="wide">${esc(m.name)}</span><span class="narrow">${esc(m.narrow)}</span> · <span data-bpm>${cur.bpm}</span> bpm${m.swings&&cur.swing?` · swing ${cur.swing}%`:''}<span class="wide"> · ${cur.kit==='cajon'?'Cajon':'Drum machine'}</span>`;};
+const meterOpts=()=>Object.values(METERS).map(m=>`<option value="${esc(m.id)}"${m.id===cur.meter?' selected':''}>${esc(m.name)}</option>`).join('');
+const swingSel=()=>METERS[cur.meter].swings?`<label class="tiny" style="display:flex;align-items:center;gap:6px">Swing <select data-swing aria-label="Swing">${[...new Set([...SWINGS,+cur.swing])].sort((a,b)=>a-b).map(v=>`<option value="${v}"${v===+cur.swing?' selected':''}>${v}%</option>`).join('')}</select></label>`:'';
+const kitChips=()=>`<button class="chip" data-kit="cajon" aria-pressed="${cur.kit==='cajon'}">Cajon</button><button class="chip" data-kit="drum-machine" aria-pressed="${cur.kit==='drum-machine'}">Drum machine</button>`;
+const PEN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+function render(){
+  const m=METERS[cur.meter],isBeat=s=>s>0&&m.starts.has(s);lit=Array.from({length:m.steps},()=>[]);
+  /* equal step columns, plus an empty column before each beat so beats get a double gap (margins would shrink those cells) */
+  const col=s=>2+s+m.beat[s],pos=(s,row)=>`grid-column:${col(s)};grid-row:${row}`;
+  const tracks='var(--lw) '+Array.from({length:m.steps},(_,s)=>(isBeat(s)?'0px ':'')+'minmax(0,1fr)').join(' ');
+  const head=`<div style="grid-column:1;grid-row:1"></div>`+Array.from({length:m.steps},(_,s)=>`<div style="${pos(s,1)}" class="gh${m.starts.has(s)?' beat':''}${m.acc.includes(s)?' ac':''}" data-c="${s}">${esc(m.labels[s]??'')}</div>`).join('');
+  const body=ROWS.map((r,ri)=>`<div class="gl" style="grid-column:1;grid-row:${ri+2}"><button class="hear" data-hear="${r.id}" aria-label="Hear ${r.name}"><span class="dot" style="background:${r.hex}"></span><b>${r.name}</b></button></div>`+cur.grid[r.id].map((v,s)=>{
+      const st=`--c:${r.hex};${pos(s,ri+2)}`,cls=`gc${v===1?' on':v===2?' acc':''}`;
+      return editing?`<button class="${cls}" style="${st}" data-cell="${r.id}:${s}" aria-label="${r.name} ${esc(m.labels[s]??s+1)}, ${['off','hit','accent'][v]}"></button>`:`<span class="${cls}" style="${st}"></span>`;}).join('')).join('');
+  const gridHtml=`<div class="tapa"><div class="gridA" style="grid-template-columns:${tracks};column-gap:${m.steps>16?2:m.steps>8?3:4}px">${head}${body}</div>${editing?'<p class="tiny" style="margin:10px 0 0;color:rgba(241,223,187,.7)">Tap a step: 1 tap hit, 2 taps accent, 3rd tap clears.</p>':''}</div>`;
+  const mineOpen=cur.src.type==='mine';
+  $('main').className='main layA';
+  $('main').innerHTML=`${topbar()}
+  ${view==='grooves'?`<div class="lib libin">${libList()}</div>`:`
+  <div class="headA" style="display:flex;align-items:center;gap:12px;padding:4px 16px 12px"><div style="flex:1;min-width:0"><div class="title">${esc(cur.name)}${editing&&mineOpen?`<button class="pen" data-details aria-label="Rename, notes or delete">${PEN}</button>`:''}</div><div class="meta">${editing?`<span class="dirtyflag" data-dirtyflag${dirty()?'':' hidden'}>Unsaved changes</span>`:metaLine()}</div></div></div>
+  ${editing?`<div class="tools"><select data-meter aria-label="Bar">${meterOpts()}</select>${swingSel()}</div>`:''}
+  ${gridHtml}
+  <div class="chipsA chips" style="padding:14px 16px 6px">${kitChips()}</div>
+  ${mineOpen&&cur.desc?`<p class="desc descA" style="padding:8px 16px 0">${linkify(cur.desc)}</p>`:''}`}
+  <div style="height:16px"></div>
+  ${view==='grooves'?'':`<div class="transport">
+    <div class="tr trA${editing?' ed':''}"><button class="ctl playA" data-play></button>${editing?`<span class="edact"><button class="btn" data-cancel>Cancel</button><span class="savewrap"><button class="tool solid" data-savemenu aria-haspopup="menu" aria-expanded="false">Save${CHEV}</button><span class="menu up" role="menu" hidden><button role="menuitem" data-save${mineOpen&&!dirty()?' disabled':''}>Save${mineOpen?'':'…'}</button>${mineOpen?'<button role="menuitem" data-saveas>Save as new…</button>':''}</span></span></span>`:''}</div>
+    <label class="prog bpmbar" style="max-width:980px;width:100%;margin:0 auto"><span style="min-width:22px">${BPM_MIN}</span><input type="range" class="bpmr" data-bpmr min="${BPM_MIN}" max="${BPM_MAX}" value="${cur.bpm}" style="--p:${(cur.bpm-BPM_MIN)/(BPM_MAX-BPM_MIN)*100}%" aria-label="Tempo in bpm"><span>${BPM_MAX}</span></label>
+    <div class="row2" style="justify-content:center;flex-wrap:nowrap${editing?';display:none':''}"><button class="pill" data-click aria-pressed="${clickOn}" aria-label="Metronome click"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3h6l4 18H5zM12 14l5-7"/></svg>${clickOn?'On':'Off'}</button>
+      <span class="pill" style="gap:4px;width:96px;justify-content:center;font-variant-numeric:tabular-nums"><span data-bpm style="display:inline-block;min-width:3ch;text-align:right">${cur.bpm}</span> bpm</span>
+      <button class="pill" data-swingcycle${m.swings?'':' disabled'}>Swing ${m.swings?cur.swing+'%':'–'}</button></div></div>`}
+  <nav class="tabs" aria-label="Sections"><button data-tab="grooves" aria-current="${view==='grooves'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Grooves</button>
+    <button data-tab="tracks" aria-current="${view==='tracks'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8v8M9 5v14M13 9v6M17 6v12M21 10v4"/></svg>Tracks</button>
+    <button data-tab="edit" aria-current="${view==='edit'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16M15 4v16"/></svg>Edit</button></nav>`;
+  const gcs=[...document.querySelectorAll('#main .gridA .gc')];gcs.forEach((e,i)=>lit[i%m.steps].push(e));
+  document.querySelectorAll('#main .gridA [data-c]').forEach(e=>lit[+e.dataset.c].push(e));
+  syncPlay();lastShown=-1;
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');const menu=document.querySelector('#main .menu');
+  if(menu&&!(t&&'savemenu' in t.dataset)){menu.hidden=true;document.querySelector('[data-savemenu]').setAttribute('aria-expanded','false');}
+  if(!t||t.closest('dialog'))return;const d=t.dataset;
+  if('savemenu' in d){menu.hidden=!menu.hidden;t.setAttribute('aria-expanded',String(!menu.hidden));return;}
+  if('play' in d)toggle();
+  else if(d.cell){const [r,s]=d.cell.split(':');cycle(r,+s);}
+  else if(d.hear)audition(d.hear,2);
+  else if(d.tab){view=d.tab;editing=view==='edit';render();window.scrollTo(0,0);}
+  else if('swingcycle' in d){const i=SWINGS.indexOf(+cur.swing);cur.swing=SWINGS[(i+1)%SWINGS.length];save();render();}
+  else if(d.kit){cur.kit=d.kit;save();render();if(!playing)audition('slap',2);}
+  else if('click' in d){clickOn=!clickOn;store.set('cajon-click',clickOn);render();}
+  else if('undo' in d){undo();$('toast').classList.remove('on','act');}
+  else if('save' in d)saveClick();
+  else if('saveas' in d)openSave('new');
+  else if('details' in d)openSave('details');
+  else if('cancel' in d){if(dirty()){revert();toast('Changes discarded');}view='tracks';editing=false;render();}
+  else if('new' in d)newGroove();
+  else if('settings' in d){renderAccount();$('setDlg').showModal();}
+  else if(d.open){const [k,i]=d.open.split(':');openItem(k,+i);}
+});
+document.addEventListener('input',e=>{if('bpmr' in e.target.dataset)setBpm(+e.target.value);});
+document.addEventListener('change',e=>{const t=e.target;
+  if('meter' in t.dataset)changeMeter(t.value);
+  else if('swing' in t.dataset){cur.swing=+t.value;save();render();}
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest('input,select,textarea,dialog'))return;
+  if(e.code==='Space'){if(e.target.closest('button,a'))return; /* Space presses a focused button */e.preventDefault();toggle();}
+  else if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();}
+});
+
+/* ---------- start ---------- */
+renderLib();render();
 /* Swap in the server's bar list; keeps the built-in copy when offline or without the app's server. */
 async function loadMeters(fresh){
   const r=await api('GET','/api/meters',undefined,fresh);
-  const ok=r.status===200&&Array.isArray(r.data.meters)&&setMeters(r.data.meters);
-  if(ok){
-    if(pendingSaved&&METERS[pendingSaved.meter]){cur=pendingSaved;resolvePreset(cur);}
-    if(!METERS[cur.meter]){const kit=cur.kit;cur=fromPreset(presetIx);cur.kit=kit;cur.savedId=0;cur.name='';cur.desc='';}
-    fitGrid(cur);
-    document.querySelectorAll('#presets [data-p]').forEach(b=>b.hidden=!METERS[PRESETS[+b.dataset.p].meter]);
+  if(r.status===200&&Array.isArray(r.data.meters)&&setMeters(r.data.meters)){
+    if(pendingCur&&METERS[pendingCur.cur.meter])({cur,base}=pendingCur);
+    pendingCur=null;checkCur();save();renderLib();render();
   }
-  pendingSaved=null;
-  render();
-  if(signedIn)renderList();
 }
-async function initSaving(){
-  const meters=loadMeters(),meReq=api('GET','/api/me');
-  await meters;
-  let me;
-  try{const r=await meReq;if(r.status!==200||!('user' in r.data))throw 0;me=r.data.user;}
-  catch(e){$('offline').hidden=false;$('listCol').hidden=true;$('mine').classList.add('solo');return;}
-  if(!me){showSignedOut();return;}
-  signedIn=true;$('saveForm').hidden=false;$('who').hidden=false;$('whoName').textContent='Signed in as '+me.email;
-  $('gName').oninput=e=>{cur.name=e.target.value;save();if($('saveMsg').classList.contains('err'))setMsg('');};
-  $('gDesc').oninput=e=>{cur.desc=e.target.value;save();};
-  $('saveForm').onsubmit=e=>{e.preventDefault();doSave(false);};
-  $('saveNew').onclick=()=>doSave(true);
+(async()=>{
+  const meReq=api('GET','/api/me');
+  await loadMeters();
+  const r=await meReq;
+  if(r.status!==200||!('user' in r.data)){account={state:'offline'};renderLib();render();return;}
+  if(!r.data.user){signedOut();return;}
+  account={state:'in',email:r.data.user.email};
   await loadList();
-}
-initSaving();
+})();
 }
 </script>
 </body>
