@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "cajon-grooves",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-11-01",
+  // The groove grid (public/index.html) is served as a static asset; /login, /auth/* and /api/* go to the Worker.
+  "assets": { "directory": "./public" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cajon-grooves",
+      // Set by `npm run setup` (the id printed by `npx wrangler d1 create cajon-grooves`). Not a secret.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Comma-separated emails allowed to sign in. Empty = any Google account.
+    "ALLOWED_EMAILS": ""
+  }
+  // Secrets (set with `npx wrangler secret put NAME`):
+  //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET
+}

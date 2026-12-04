@@ -88,7 +88,33 @@ ul{margin:0;padding-left:18px;font-size:14px}
 li{margin-bottom:6px}
 kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--bg)}
 .note{font-size:13px;color:var(--soft);margin-top:14px}
-@media(max-width:760px){.top{grid-template-columns:1fr}.below{grid-template-columns:1fr}}
+.mine{margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:24px;align-items:start}
+.mine h2{font-size:17px;margin:0 0 10px}
+.mine.solo{grid-template-columns:1fr}
+.field{display:grid;gap:4px;margin-bottom:12px;font-size:14px;color:var(--soft)}
+.field input,.field textarea{font:16px/1.4 Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.field textarea{min-height:76px;resize:vertical}
+.field input:focus,.field textarea:focus{outline:3px solid var(--tone);outline-offset:1px}
+.save{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.save:hover{background:var(--ink);opacity:.9}
+.ask{margin-top:12px;padding:14px 16px;border-radius:12px;background:var(--bg);border:1.5px solid var(--red)}
+.ask p{margin:0 0 10px;color:var(--ink);font-size:15px}
+.ask .row2{margin-top:0}
+.err{color:var(--red);font-weight:600}
+.glist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.glist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg)}
+.glist li.open{border-color:var(--ink);box-shadow:inset 3px 0 0 var(--red)}
+.glist b{font-size:16px;overflow-wrap:anywhere}
+.glist .meta{font-size:13px;color:var(--soft)}
+.glist .desc{grid-column:1/-1;font-size:14px;margin:2px 0 0;overflow-wrap:anywhere;white-space:pre-line}
+.glist .desc a{color:var(--red)}
+.glist .acts{display:flex;gap:6px;align-items:start;grid-row:1/3;grid-column:2}
+.glist .acts .tool{min-height:40px;padding:6px 12px}
+.who{font-size:13px;color:var(--soft);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.who form{display:inline}
+.who button{font:inherit;background:none;border:0;padding:0;color:var(--red);text-decoration:underline;cursor:pointer;min-height:auto}
+.empty{font-size:14px;color:var(--soft)}
+@media(max-width:760px){.top{grid-template-columns:1fr}.below{grid-template-columns:1fr}.mine{grid-template-columns:1fr}}
 @media(max-width:600px){.grid{grid-template-columns:70px repeat(var(--n),minmax(26px,1fr));min-width:calc(70px + var(--n)*28px)}.lab small{display:none}.tapa{padding:22px 12px 16px}input[type=range]{width:120px}.play{width:56px;height:56px}}
 @media(prefers-reduced-motion:reduce){.c,.hd{transition:none}.c.now.on,.c.now.acc{transform:none}}
 </style>
@@ -110,7 +136,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   </div>
 
   <div class="bar" id="presets"></div>
-  <div class="bar" id="kit" style="margin-top:12px"><span class="msg">Sound</span><button class="chip" data-k="match" aria-pressed="false">Cajon</button><button class="chip" data-k="synth" aria-pressed="false">Drum machine</button></div>
+  <div class="bar" id="kit" style="margin-top:12px"><span class="msg">Sound</span><button class="chip" data-k="cajon" aria-pressed="false">Cajon</button><button class="chip" data-k="drum-machine" aria-pressed="false">Drum machine</button></div>
 
   <div class="tapa">
     <span class="screw"></span><span class="screw"></span><span class="screw"></span><span class="screw"></span>
@@ -136,10 +162,37 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
     <button class="tool" id="reset">Reload preset</button>
   </div>
 
+  <section class="panel mine" id="mine" aria-label="My grooves">
+    <div>
+      <h2 id="formTitle">Save this groove</h2>
+      <div id="signedOut" hidden>
+        <p>Sign in with Google to save your grooves and open them on any device.</p>
+        <a class="tool save" id="signIn" href="/login?next=/" style="display:inline-flex;align-items:center;text-decoration:none">Sign in to save</a>
+      </div>
+      <p id="offline" class="empty" hidden>Saving works when the app runs on its server.</p>
+      <form id="saveForm" hidden>
+        <label class="field">Name<input id="gName" maxlength="80" autocomplete="off" placeholder="e.g. Rumba from class"></label>
+        <label class="field">Description (optional)<textarea id="gDesc" maxlength="500" placeholder="Where it's from, e.g. https://youtube.com/watch?v=… at 2:10"></textarea></label>
+        <div class="row2">
+          <button class="tool save" id="saveBtn" type="submit">Save</button>
+          <button class="tool" id="saveNew" type="button" hidden>Save as new</button>
+          <span class="msg" id="saveMsg" aria-live="polite"></span>
+        </div>
+        <div class="ask" id="ask" hidden><p id="askText"></p><div class="row2"><button class="tool save" type="button" id="askYes"></button><button class="tool" type="button" id="askNo"></button></div></div>
+      </form>
+    </div>
+    <div id="listCol">
+      <h2>My grooves</h2>
+      <div class="who" id="who" hidden><span id="whoName"></span><form method="post" action="/logout"><button type="submit">Sign out</button></form></div>
+      <ul class="glist" id="glist"></ul>
+      <p class="empty" id="gEmpty" hidden>No saved grooves yet. Build one and press Save.</p>
+    </div>
+  </section>
+
   <div class="below">
     <div class="panel">
       <h2>Groove as text</h2>
-      <p>One line per sound, a space between beats. <b>X</b> accent, <b>x</b> hit, <b>.</b> rest. A plain format like this could be how the app saves and shares grooves.</p>
+      <p>One line per sound, a space between beats. <b>X</b> accent, <b>x</b> hit, <b>.</b> rest.</p>
       <pre id="txt"></pre>
       <div class="row2"><button class="tool" id="copy">Copy text</button><span class="msg" id="copyMsg" aria-live="polite"></span></div>
     </div>
@@ -224,7 +277,8 @@ function text(){
   $('txt').textContent=[head,...lines].join('\n');
 }
 
-function save(){try{localStorage.setItem('cajon-grid',JSON.stringify(cur));}catch(e){}}
+function save(){try{localStorage.setItem('cajon-grid',JSON.stringify(cur));}catch(e){}window.onGrooveChange?.();}
+const meta=()=>({kit:cur.kit,savedId:cur.savedId,name:cur.name,desc:cur.desc});
 function snap(){hist.push(JSON.stringify(cur));if(hist.length>60)hist.shift();}
 
 /* ---------- audio ---------- */
@@ -269,7 +323,7 @@ function makeVoices(ac,master,nbuf){
   };
 }
 let MV=null;
-const voice=id=>(cur.kit!=='synth'&&id!=='tone')?(MV||(MV=makeVoices(ac,master,nbuf)))[id]:VOICE[id];
+const voice=id=>(cur.kit!=='drum-machine'&&id!=='tone')?(MV||(MV=makeVoices(ac,master,nbuf)))[id]:VOICE[id];
 function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
 let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1;
@@ -327,10 +381,10 @@ $('meter').onchange=e=>{
   for(const r of ROWS){const a=cur.grid[r.id].slice(0,m.steps);while(a.length<m.steps)a.push(0);cur.grid[r.id]=a;}
   if(playing){step=0;}render();
 };
-$('undo').onclick=()=>{if(!hist.length)return;const kit=cur.kit;cur=JSON.parse(hist.pop());cur.kit=kit;render();};
+$('undo').onclick=()=>{if(!hist.length)return;const keep=meta();cur=JSON.parse(hist.pop());Object.assign(cur,keep);render();};
 $('kit').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;cur.kit=b.dataset.k;syncControls();save();if(!playing)audition('slap',2);});
 $('clear').onclick=()=>{snap();for(const r of ROWS)cur.grid[r.id]=cur.grid[r.id].map(()=>0);cur.preset=-1;render();};
-$('reset').onclick=()=>{snap();const kit=cur.kit;cur=fromPreset(presetIx);cur.kit=kit;render();};
+$('reset').onclick=()=>{snap();const keep=meta();cur=fromPreset(presetIx);Object.assign(cur,keep);render();};
 let copyT=0;
 $('copy').onclick=async()=>{
   clearTimeout(copyT);
@@ -346,7 +400,7 @@ document.addEventListener('keydown',e=>{
 $('presets').innerHTML=PRESETS.map((p,i)=>`<button class="chip" data-p="${i}" aria-pressed="false">${p.name}<small>${p.sub}</small></button>`).join('');
 $('presets').addEventListener('click',e=>{
   const b=e.target.closest('[data-p]');if(!b)return;
-  snap();const kit=cur.kit;presetIx=+b.dataset.p;cur=fromPreset(presetIx);cur.kit=kit;step=0;render();
+  snap();const kit=cur.kit;presetIx=+b.dataset.p;cur=fromPreset(presetIx);cur.kit=kit;cur.savedId=0;cur.name='';cur.desc='';step=0;render();
 });
 
 window.claude?.hot?.snapshot?.(()=>cur);
@@ -356,10 +410,131 @@ function boot(data){
   cur=saved&&METERS[saved.meter]&&saved.grid?saved:fromPreset(0);
   for(const r of ROWS)if(!Array.isArray(cur.grid[r.id]))cur.grid[r.id]=Array(METERS[cur.meter].steps).fill(0);
   if(cur.preset>=0)presetIx=cur.preset;
-  if(cur.kit!=='synth')cur.kit='match';
+  cur.kit=cur.kit==='synth'||cur.kit==='drum-machine'?'drum-machine':'cajon';
+  cur.name=cur.name||'';cur.desc=cur.desc||'';if(!(cur.savedId>0))cur.savedId=0;
   render();
 }
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+/* ---------- saved grooves (needs the app's server: /api/*) ---------- */
+const KIT_LABEL={'cajon':'Cajon','drum-machine':'Drum machine'};
+const METER_LABEL={'44':'4/4','128':'12/8','bul':'12-count compás'};
+let mine=[],lastSaved='',signedIn=false;
+const payload=()=>({name:cur.name.trim(),description:cur.desc.trim(),meter:cur.meter,bpm:cur.bpm,swing:cur.swing,kit:cur.kit,
+  pattern:Object.fromEntries(ROWS.map(r=>[r.id,cur.grid[r.id].map(v=>'.xX'[v]).join('')]))});
+const contentOf=p=>JSON.stringify([p.meter,p.bpm,p.swing,p.kit,ROWS.map(r=>p.pattern[r.id]),p.name.trim(),(p.description||'').trim()]);
+const content=()=>contentOf(payload());
+async function api(method,path,body){
+  const res=await fetch(path,{method,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
+  let data=null;try{data=await res.json();}catch(e){}
+  return{status:res.status,data:data||{}};
+}
+function setMsg(text,isErr){$('saveMsg').textContent=text;$('saveMsg').className='msg'+(isErr?' err':'');}
+function status(){
+  if(!signedIn)return;
+  $('saveNew').hidden=!cur.savedId;
+  $('formTitle').textContent=cur.savedId?'Editing saved groove':'Save this groove';
+  if($('gName').value!==cur.name)$('gName').value=cur.name;
+  if($('gDesc').value!==cur.desc)$('gDesc').value=cur.desc;
+  if(cur.savedId)setMsg(content()===lastSaved?'Saved':'Unsaved changes');
+  else if(!$('saveMsg').classList.contains('err'))setMsg('');
+  document.querySelectorAll('#glist li').forEach(li=>li.classList.toggle('open',+li.dataset.id===cur.savedId));
+}
+window.onGrooveChange=status;
+function hideAsk(){$('ask').hidden=true;}
+function ask(text,yes,no,onYes,onNo){
+  $('askText').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=no;
+  $('askYes').onclick=()=>{hideAsk();onYes();};$('askNo').onclick=()=>{hideAsk();onNo();};
+  $('ask').hidden=false;$('askYes').focus();
+}
+function linkify(el,text){
+  el.textContent='';
+  for(const part of text.split(/(https?:\/\/[^\s<>"]+)/)){
+    if(/^https?:\/\//.test(part)){const a=document.createElement('a');a.href=part;a.textContent=part;a.target='_blank';a.rel='noopener noreferrer';el.append(a);}
+    else if(part)el.append(document.createTextNode(part));
+  }
+}
+function openGroove(g){
+  snap();
+  const m=METERS[g.meter];
+  cur={meter:g.meter,bpm:g.bpm,swing:g.swing,kit:g.kit,preset:-1,savedId:g.id,name:g.name,desc:g.description||'',
+    grid:Object.fromEntries(ROWS.map(r=>[r.id,parse((g.pattern[r.id]||'').padEnd(m.steps,'.')).slice(0,m.steps)]))};
+  step=0;lastSaved=content();hideAsk();setMsg('');render();
+}
+function renderList(){
+  const ul=$('glist');ul.textContent='';
+  $('gEmpty').hidden=mine.length>0;
+  for(const g of mine){
+    const li=document.createElement('li');li.dataset.id=g.id;
+    const b=document.createElement('b');b.textContent=g.name;
+    const meta=document.createElement('span');meta.className='meta';meta.textContent=`${METER_LABEL[g.meter]||g.meter} · ${g.bpm} bpm${g.swing?` · swing ${g.swing}%`:''} · ${KIT_LABEL[g.kit]||g.kit}`;
+    const acts=document.createElement('div');acts.className='acts';
+    const op=document.createElement('button');op.className='tool';op.type='button';op.textContent='Open';op.onclick=()=>openGroove(g);
+    const del=document.createElement('button');del.className='tool';del.type='button';del.textContent='Delete';
+    let armed=0;
+    del.onclick=async()=>{
+      if(!armed){del.textContent='Confirm delete';armed=setTimeout(()=>{armed=0;del.textContent='Delete';},3000);return;}
+      clearTimeout(armed);const r=await api('DELETE',`/api/grooves/${g.id}`);
+      if(r.status===204||r.status===404){if(cur.savedId===g.id){cur.savedId=0;save();}await loadList();}else setMsg('Could not delete it. Try again.',true);
+    };
+    acts.append(op,del);
+    li.append(b,acts,meta);
+    if(g.description){const d=document.createElement('p');d.className='desc';linkify(d,g.description);li.append(d);}
+    ul.append(li);
+  }
+  status();
+}
+async function loadList(){
+  const r=await api('GET','/api/grooves');
+  if(r.status===401){showSignedOut();return;}
+  mine=r.data.grooves||[];
+  const open=mine.find(g=>g.id===cur.savedId);
+  if(cur.savedId&&!open){cur.savedId=0;save();}
+  if(open)lastSaved=contentOf(open);
+  renderList();
+}
+function showSignedOut(){signedIn=false;$('signedOut').hidden=false;$('saveForm').hidden=true;$('who').hidden=true;$('listCol').hidden=true;$('mine').classList.add('solo');}
+async function doSave(asNew){
+  hideAsk();
+  const body=payload();
+  if(!body.name){setMsg('Give the groove a name first.',true);$('gName').focus();return;}
+  const editing=cur.savedId&&!asNew;
+  setMsg('Saving…');
+  const r=editing?await api('PUT',`/api/grooves/${cur.savedId}`,body):await api('POST','/api/grooves',body);
+  if(r.status===200||r.status===201){cur.savedId=r.data.groove.id;await loadList();save();return;}
+  if(r.status===401){showSignedOut();return;}
+  if(r.status===404&&editing){cur.savedId=0;save();setMsg('That groove was deleted. Press Save to save it again.',true);await loadList();return;}
+  if(r.status===400){setMsg(r.data.message||'Could not save it.',true);return;}
+  if(r.status===409&&r.data.error==='name_taken'){setMsg(`You already have a groove called “${r.data.existing.name}”. Choose another name.`,true);$('gName').focus();return;}
+  if(r.status===409&&r.data.error==='duplicate'){
+    const x=r.data.existing,existing=()=>mine.find(g=>g.id===x.id);
+    setMsg('');
+    if(editing){
+      ask(`“${x.name}” is already saved with exactly this groove.`,`Open “${x.name}”`,'Keep editing',()=>{const g=existing();if(g)openGroove(g);},()=>{});
+    }else{
+      ask(`This groove is already saved as “${x.name}”.`,`Rename it to “${body.name}”`,`Keep “${x.name}”`,
+        async()=>{const rr=await api('POST',`/api/grooves/${x.id}/rename`,{name:body.name});
+          if(rr.status===200){await loadList();const g=mine.find(g=>g.id===x.id);if(g)openGroove(g);setMsg(`Renamed to “${body.name}”`);}
+          else if(rr.status===409)setMsg(`You already have a groove called “${rr.data.existing.name}”. Choose another name.`,true);
+          else setMsg(rr.data.message||'Could not rename it.',true);},
+        ()=>{const g=existing();if(g){openGroove(g);setMsg(`Kept “${g.name}”`);}});
+    }
+    return;
+  }
+  setMsg('Could not save it. Try again.',true);
+}
+async function initSaving(){
+  let me;
+  try{const r=await api('GET','/api/me');if(r.status!==200||!('user' in r.data))throw 0;me=r.data.user;}
+  catch(e){$('offline').hidden=false;$('listCol').hidden=true;$('mine').classList.add('solo');return;}
+  if(!me){showSignedOut();return;}
+  signedIn=true;$('saveForm').hidden=false;$('who').hidden=false;$('whoName').textContent='Signed in as '+me.email;
+  $('gName').oninput=e=>{cur.name=e.target.value;save();if($('saveMsg').classList.contains('err'))setMsg('');};
+  $('gDesc').oninput=e=>{cur.desc=e.target.value;save();};
+  $('saveForm').onsubmit=e=>{e.preventDefault();doSave(false);};
+  $('saveNew').onclick=()=>doSave(true);
+  await loadList();
+}
+initSaving();
 }
 </script>
 </body>
