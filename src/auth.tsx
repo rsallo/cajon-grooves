@@ -52,10 +52,17 @@ export const requireUser: MiddlewareHandler<AppEnv> = async (c, next) => {
   return c.redirect(`/login?next=${encodeURIComponent(url.pathname + url.search)}`);
 };
 
+/** Only these fixed messages can appear on the sign-in page, so a crafted link can't show its own text. */
+const LOGIN_ERRORS: Record<string, string> = {
+  cancelled: "Google sign-in was cancelled.",
+  unverified: "Google did not return a verified email.",
+  not_allowed: "This account is not allowed.",
+};
+
 export const auth = new Hono<AppEnv>();
 
 auth.get("/login", (c) =>
-  c.html(<LoginPage next={safeNext(c.req.query("next"))} error={c.req.query("error")} devLogin={c.env.DEV_LOGIN === "1"} />),
+  c.html(<LoginPage next={safeNext(c.req.query("next"))} error={LOGIN_ERRORS[c.req.query("error") ?? ""]} devLogin={c.env.DEV_LOGIN === "1"} />),
 );
 
 auth.get(
@@ -65,7 +72,7 @@ auth.get(
     if (!c.req.query("code") && !c.req.query("error")) {
       setCookie(c, NEXT_COOKIE, safeNext(c.req.query("next")), { path: "/", httpOnly: true, sameSite: "Lax", maxAge: 600 });
     }
-    if (c.req.query("error")) return c.redirect("/login?error=Google+sign-in+was+cancelled");
+    if (c.req.query("error")) return c.redirect("/login?error=cancelled");
     const url = new URL(c.req.url);
     return googleAuth({
       client_id: c.env.GOOGLE_CLIENT_ID,
@@ -78,9 +85,9 @@ auth.get(
   async (c) => {
     const google = c.get("user-google");
     if (!google?.email || google.verified_email === false) {
-      return c.redirect("/login?error=Google+did+not+return+a+verified+email");
+      return c.redirect("/login?error=unverified");
     }
-    if (!isAllowed(c.env, google.email)) return c.redirect("/login?error=This+account+is+not+allowed");
+    if (!isAllowed(c.env, google.email)) return c.redirect("/login?error=not_allowed");
     const user = await upsertUser(c.env.DB, google.email, google.name ?? null);
     await startSession(c, user.id);
     const next = safeNext(getCookie(c, NEXT_COOKIE));

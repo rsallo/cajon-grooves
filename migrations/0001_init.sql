@@ -18,7 +18,7 @@ CREATE TABLE grooves (
   kit TEXT NOT NULL CHECK (kit IN ('cajon', 'drum-machine')),
   -- JSON {"slap": "....X...", "ghost": "..x.", "bass": "X..."}: X accent, x hit, . rest
   pattern TEXT NOT NULL,
-  -- SHA-256 of everything except the name, so the same groove can't be saved twice
+  -- SHA-256 of everything except the name and description, so the same groove can't be saved twice
   fingerprint TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP

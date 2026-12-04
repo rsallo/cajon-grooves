@@ -397,7 +397,9 @@ $('meter').onchange=e=>{
   for(const r of ROWS){const a=cur.grid[r.id].slice(0,m.steps);while(a.length<m.steps)a.push(0);cur.grid[r.id]=a;}
   if(playing){step=0;}render();
 };
-$('undo').onclick=()=>{if(!hist.length)return;const keep=meta();cur=JSON.parse(hist.pop());Object.assign(cur,keep);render();};
+$('undo').onclick=()=>{if(!hist.length)return;const keep=meta(),prev=JSON.parse(hist.pop());cur=prev;cur.kit=keep.kit;
+  if((prev.savedId||0)===(keep.savedId||0)){cur.name=keep.name;cur.desc=keep.desc;}else{cur.savedId=prev.savedId||0;cur.name=prev.name||'';cur.desc=prev.desc||'';window.onGrooveUndo?.();}
+  render();};
 $('kit').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;cur.kit=b.dataset.k;syncControls();save();if(!playing)audition('slap',2);});
 $('clear').onclick=()=>{snap();for(const r of ROWS)cur.grid[r.id]=cur.grid[r.id].map(()=>0);cur.preset=-1;render();};
 $('reset').onclick=()=>{snap();const keep=meta();cur=fromPreset(presetIx);Object.assign(cur,keep);render();};
@@ -408,7 +410,7 @@ $('copy').onclick=async()=>{
   catch(e){$('copyMsg').textContent='Copy was blocked here; select the text above instead.';}
 };
 document.addEventListener('keydown',e=>{
-  if(e.target.matches('input,select,textarea'))return;
+  if(e.target.matches('input,select,textarea,button,a'))return;
   if(e.code==='Space'){e.preventDefault();playing?stop():start();}
   if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();$('undo').click();}
 });
@@ -435,12 +437,16 @@ window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?
 const KIT_LABEL={'cajon':'Cajon','drum-machine':'Drum machine'};
 const METER_LABEL={'44':'4/4','128':'12/8','bul':'12-count compás'};
 let mine=[],lastSaved='',signedIn=false;
-const payload=()=>({name:cur.name.trim(),description:cur.desc.trim(),meter:cur.meter,bpm:cur.bpm,swing:cur.swing,kit:cur.kit,
+const cleanName=s=>s.trim().replace(/\s+/g,' ');
+const payload=()=>({name:cleanName(cur.name),description:cur.desc.trim(),meter:cur.meter,bpm:cur.bpm,swing:cur.swing,kit:cur.kit,
   pattern:Object.fromEntries(ROWS.map(r=>[r.id,cur.grid[r.id].map(v=>'.xX'[v]).join('')]))});
-const contentOf=p=>JSON.stringify([p.meter,p.bpm,p.swing,p.kit,ROWS.map(r=>p.pattern[r.id]),p.name.trim(),(p.description||'').trim()]);
+const contentOf=p=>JSON.stringify([p.meter,p.bpm,p.swing,p.kit,ROWS.map(r=>p.pattern[r.id]),cleanName(p.name),(p.description||'').trim()]);
 const content=()=>contentOf(payload());
+/* Returns status 0 when the server can't be reached, so callers can say so instead of hanging. */
 async function api(method,path,body){
-  const res=await fetch(path,{method,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});
+  let res;
+  try{res=await fetch(path,{method,headers:body?{'content-type':'application/json'}:{},body:body?JSON.stringify(body):undefined,credentials:'same-origin'});}
+  catch(e){return{status:0,data:{}};}
   let data=null;try{data=await res.json();}catch(e){}
   return{status:res.status,data:data||{}};
 }
@@ -456,6 +462,7 @@ function status(){
   document.querySelectorAll('#glist li').forEach(li=>li.classList.toggle('open',+li.dataset.id===cur.savedId));
 }
 window.onGrooveChange=status;
+window.onGrooveUndo=()=>{const g=mine.find(g=>g.id===cur.savedId);lastSaved=g?contentOf(g):'';};
 function hideAsk(){$('ask').hidden=true;}
 function ask(text,yes,no,onYes,onNo){
   $('askText').textContent=text;$('askYes').textContent=yes;$('askNo').textContent=no;
@@ -490,7 +497,7 @@ function renderList(){
     del.onclick=async()=>{
       if(!armed){del.textContent='Confirm delete';armed=setTimeout(()=>{armed=0;del.textContent='Delete';},3000);return;}
       clearTimeout(armed);const r=await api('DELETE',`/api/grooves/${g.id}`);
-      if(r.status===204||r.status===404){if(cur.savedId===g.id){cur.savedId=0;save();}await loadList();}else setMsg('Could not delete it. Try again.',true);
+      if(r.status===204||r.status===404){if(cur.savedId===g.id){cur.savedId=0;save();}await loadList();}else setMsg(r.status?'Could not delete it. Try again.':'Offline: can’t reach the server.',true);
     };
     acts.append(op,del);
     li.append(b,acts,meta);
@@ -502,6 +509,7 @@ function renderList(){
 async function loadList(){
   const r=await api('GET','/api/grooves');
   if(r.status===401){showSignedOut();return;}
+  if(r.status!==200){setMsg(r.status?'Could not load your grooves. Try again in a moment.':'Offline: can’t reach the server.',true);return;}
   mine=r.data.grooves||[];
   const open=mine.find(g=>g.id===cur.savedId);
   if(cur.savedId&&!open){cur.savedId=0;save();}
@@ -516,8 +524,9 @@ async function doSave(asNew){
   const editing=cur.savedId&&!asNew;
   setMsg('Saving…');
   const r=editing?await api('PUT',`/api/grooves/${cur.savedId}`,body):await api('POST','/api/grooves',body);
-  if(r.status===200||r.status===201){cur.savedId=r.data.groove.id;await loadList();save();return;}
+  if(r.status===200||r.status===201){cur.savedId=r.data.groove.id;cur.name=r.data.groove.name;await loadList();save();return;}
   if(r.status===401){showSignedOut();return;}
+  if(r.status===0){setMsg('Offline: can’t reach the server. Try again when you’re connected.',true);return;}
   if(r.status===404&&editing){cur.savedId=0;save();setMsg('That groove was deleted. Press Save to save it again.',true);await loadList();return;}
   if(r.status===400){setMsg(r.data.message||'Could not save it.',true);return;}
   if(r.status===409&&r.data.error==='name_taken'){setMsg(`You already have a groove called “${r.data.existing.name}”. Choose another name.`,true);$('gName').focus();return;}
@@ -528,10 +537,10 @@ async function doSave(asNew){
       ask(`“${x.name}” is already saved with exactly this groove.`,`Open “${x.name}”`,'Keep editing',()=>{const g=existing();if(g)openGroove(g);},()=>{});
     }else{
       ask(`This groove is already saved as “${x.name}”.`,`Rename it to “${body.name}”`,`Keep “${x.name}”`,
-        async()=>{const rr=await api('POST',`/api/grooves/${x.id}/rename`,{name:body.name});
+        async()=>{const old=existing();const rr=await api('PUT',`/api/grooves/${x.id}`,{...body,description:body.description||(old&&old.description)||''});
           if(rr.status===200){await loadList();const g=mine.find(g=>g.id===x.id);if(g)openGroove(g);setMsg(`Renamed to “${body.name}”`);}
           else if(rr.status===409)setMsg(`You already have a groove called “${rr.data.existing.name}”. Choose another name.`,true);
-          else setMsg(rr.data.message||'Could not rename it.',true);},
+          else setMsg(rr.status?(rr.data.message||'Could not rename it.'):'Offline: can’t reach the server.',true);},
         ()=>{const g=existing();if(g){openGroove(g);setMsg(`Kept “${g.name}”`);}});
     }
     return;

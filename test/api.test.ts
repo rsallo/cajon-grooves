@@ -134,3 +134,10 @@ describe("grooves", () => {
     expect((await go("/api/grooves", { method: "POST", body: "not json" })).status).toBe(400);
   });
 });
+
+describe("sign-in errors", () => {
+  it("only shows known error messages", async () => {
+    expect(await (await worker.fetch(`${BASE}/login?error=cancelled`)).text()).toContain("Google sign-in was cancelled.");
+    expect(await (await worker.fetch(`${BASE}/login?error=Your+account+is+locked`)).text()).not.toContain("Your account is locked");
+  });
+});
