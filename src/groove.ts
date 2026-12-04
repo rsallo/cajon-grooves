@@ -9,7 +9,12 @@ export const MAX_NAME = 80;
 /** Tempo range. Out-of-range values are pulled to the nearest limit, both when saving and when reading back. */
 export const BPM_MIN = 40;
 export const BPM_MAX = 300;
-export const clampBpm = (bpm: number) => Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(bpm)));
+export const BPM_FALLBACK = 100;
+/** Also used on stored values, which the database no longer checks: anything that isn't a number becomes BPM_FALLBACK. */
+export const clampBpm = (bpm: unknown) => {
+  const n = Number(bpm);
+  return Number.isFinite(n) ? Math.min(BPM_MAX, Math.max(BPM_MIN, Math.round(n))) : BPM_FALLBACK;
+};
 export const MAX_DESCRIPTION = 500;
 
 export type GrooveInput = {

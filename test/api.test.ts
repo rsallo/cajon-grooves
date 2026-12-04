@@ -176,6 +176,9 @@ describe("grooves", () => {
     await env.DB.prepare("UPDATE grooves SET bpm = 999 WHERE id = ?").bind(g.id).run();
     const back = (await (await go(`/api/grooves/${g.id}`)).json()) as { groove: { bpm: number } };
     expect(back.groove.bpm).toBe(300);
+    await env.DB.prepare("UPDATE grooves SET bpm = 'fast' WHERE id = ?").bind(g.id).run();
+    const odd = (await (await go(`/api/grooves/${g.id}`)).json()) as { groove: { bpm: number } };
+    expect(odd.groove.bpm).toBe(100);
   });
 
   it("rejects bad grooves with a readable message", async () => {
