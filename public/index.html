@@ -350,8 +350,8 @@ function makeVoices(ac,master,nbuf){
 }
 let MV=null;
 const rawVoice=id=>(cur.kit!=='drum-machine'&&id!=='tone')?(MV||(MV=makeVoices(ac,master,nbuf)))[id]:VOICE[id];
-/* Ghosts are light taps: quieter in both sound sets, more so in the Cajon set (about 12 dB down vs 6). */
-const ROW_LEVEL={ghost:.5},CAJON_LEVEL={ghost:.25};
+/* Ghosts are light taps: quieter in both sound sets, more so in the Cajon set (about 12 dB down vs 4). */
+const ROW_LEVEL={ghost:.6},CAJON_LEVEL={ghost:.25};
 const voice=id=>{const f=rawVoice(id),k=((cur.kit!=='drum-machine'?CAJON_LEVEL:ROW_LEVEL)[id])??1;return (t,v)=>f(t,v*k);};
 function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
