@@ -125,7 +125,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   <div class="top">
     <div>
       <h1>Cajon Groove Grid</h1>
-      <p class="lede">Tap the plate to place hits, then play the loop. Each column is one step of the bar; sounds are synthesized live, no samples.</p>
+      <p class="lede">Tap the plate to place hits, then play the loop. Each column is one step of the bar; the Cajon set plays recorded hits, the Drum machine is synthesized live.</p>
     </div>
     <div class="transport">
       <button class="play" id="play" aria-label="Play"><svg viewBox="0 0 24 24" id="playIcon"><path d="M7 4.5v15l13-7.5z"/></svg></button>
@@ -136,7 +136,7 @@ kbd{font:12px ui-monospace,monospace;border:1px solid var(--line);border-bottom-
   </div>
 
   <div class="bar" id="presets"></div>
-  <div class="bar" id="kit" style="margin-top:12px"><span class="msg">Sound</span><button class="chip" data-k="cajon" aria-pressed="false">Cajon</button><button class="chip" data-k="drum-machine" aria-pressed="false">Drum machine</button></div>
+  <div class="bar" id="kit" style="margin-top:12px"><span class="msg">Sound</span><button class="chip" data-k="cajon" aria-pressed="false">Cajon</button><button class="chip" data-k="drum-machine" aria-pressed="false">Drum machine</button><span class="msg" style="font-size:12px">Cajon samples by <a href="https://freesound.org/people/OldBassMan/packs/9321/" target="_blank" rel="noopener" style="color:inherit">OldBassMan</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener" style="color:inherit">CC BY 4.0</a></span></div>
 
   <div class="tapa">
     <span class="screw"></span><span class="screw"></span><span class="screw"></span><span class="screw"></span>
@@ -250,7 +250,9 @@ const PRESETS=[
   {name:'Bulería',sub:'12 counts',meter:'bul',bpm:210,swing:0,rows:{
     slap:'......X.....X.x.X...X...',ghost:'..xxx...xx.....x..xx...x',bass:'X.........x...........x.'}},
   {name:'Festejo',sub:'12/8',meter:'128',bpm:100,swing:0,rows:{
-    slap:'...Xx....Xx.',ghost:'.xx....xx..x',bass:'X.....x.....'}}];
+    slap:'...Xx....Xx.',ghost:'.xx....xx..x',bass:'X.....x.....'}},
+  {name:'Pop rumba',sub:'4/4 8ths',meter:'48',bpm:116,swing:20,rows:{
+    slap:'..X...X.',ghost:'.x..x..x',bass:'X..x.x..'}}];
 
 const $=id=>document.getElementById(id);
 const gridEl=$('grid');
@@ -310,12 +312,13 @@ function snap(){hist.push(JSON.stringify(cur));if(hist.length>60)hist.shift();}
 /* ---------- audio ---------- */
 let ac,master,nbuf;
 function initAudio(){
-  if(ac)return ac.state==='suspended'?ac.resume():null;
+  if(ac){if(ac.state==='suspended')ac.resume();loadSamples();return;}
   ac=new (window.AudioContext||window.webkitAudioContext)();
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
   master=ac.createGain();master.gain.value=.8;master.connect(comp);comp.connect(ac.destination);
   const len=ac.sampleRate;nbuf=ac.createBuffer(1,len,ac.sampleRate);const d=nbuf.getChannelData(0);
   for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  loadSamples();
 }
 function env(g,t,peak,dec){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(peak,.0002),t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dec);}
 function osc(t,f0,f1,peak,dec,type){
@@ -349,7 +352,23 @@ function makeVoices(ac,master,nbuf){
   };
 }
 let MV=null;
-const voice=id=>(cur.kit!=='drum-machine'&&id!=='tone')?(MV||(MV=makeVoices(ac,master,nbuf)))[id]:VOICE[id];
+/* Cajon set: recorded one-shots (see public/sounds/CREDITS.md); Play waits briefly for them.
+   If they can't load, the fitted synth above plays instead and the next Play retries. */
+const SAMPLE={};let samplesP=null;
+function loadSamples(){
+  samplesP??=Promise.all(['bass','slap','ghost'].map(id=>
+    fetch(`/sounds/${id}.wav`).then(r=>{if(!r.ok)throw new Error(`${id}.wav: HTTP ${r.status}`);return r.arrayBuffer();})
+      .then(b=>ac.decodeAudioData(b)).then(buf=>{SAMPLE[id]=buf;})))
+    .catch(e=>{console.warn('Cajon samples did not load; using the synth.',e);samplesP=null;});
+  return samplesP;
+}
+/* Resolves once the samples are ready (or after 1.5 s), so a loop doesn't switch sound mid-bar. */
+const samplesReady=()=>cur.kit==='drum-machine'?null:Promise.race([loadSamples(),new Promise(r=>setTimeout(r,1500))]);
+const playSample=id=>(t,v)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SAMPLE[id];g.gain.value=v;s.connect(g);g.connect(master);s.start(t);};
+const rawVoice=id=>cur.kit==='drum-machine'||id==='tone'?VOICE[id]:SAMPLE[id]?playSample(id):(MV||(MV=makeVoices(ac,master,nbuf)))[id];
+/* Ghosts are light taps: turned down in both sets (drum machine ghost to 60%, recorded ghost to 2/3). */
+const ROW_LEVEL={ghost:.6},CAJON_LEVEL={ghost:2/3};
+const voice=id=>{const f=rawVoice(id),k=(cur.kit==='drum-machine'?ROW_LEVEL:SAMPLE[id]?CAJON_LEVEL:{})[id]??1;return (t,v)=>f(t,v*k);};
 function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
 let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1;
@@ -388,8 +407,10 @@ function frame(){
   while(queue.length&&queue[0].t<=now)show(queue.shift().s);
   if(playing)requestAnimationFrame(frame);
 }
-function start(){
+async function start(){
   try{initAudio();}catch(e){$('copyMsg').textContent='Audio is not available in this browser.';return;}
+  await samplesReady();
+  if(playing)return;
   playing=true;step=0;queue=[];nextT=ac.currentTime+.06;
   schedule();timer=setInterval(schedule,25);requestAnimationFrame(frame);
   $('play').setAttribute('aria-label','Stop');$('playIcon').innerHTML='<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
@@ -398,7 +419,7 @@ function stop(){
   playing=false;clearInterval(timer);queue=[];show(-1);lastShown=-1;
   $('play').setAttribute('aria-label','Play');$('playIcon').innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
 }
-function audition(id,v){try{initAudio();voice(id)(ac.currentTime+.01,v===2?1:.6);}catch(e){}}
+async function audition(id,v){try{initAudio();await samplesReady();voice(id)(ac.currentTime+.01,v===2?1:.6);}catch(e){}}
 
 /* ---------- events ---------- */
 gridEl.addEventListener('click',e=>{
