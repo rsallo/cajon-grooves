@@ -297,7 +297,24 @@ function loadSamples(){
 /* Resolves once the samples are ready (or after 1.5 s), so a loop doesn't switch sound mid-bar. */
 const samplesReady=()=>cur.kit==='drum-machine'?null:Promise.race([loadSamples(),new Promise(r=>setTimeout(r,1500))]);
 const playSample=id=>(t,v)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SAMPLE[id];g.gain.value=v;s.connect(g);g.connect(master);s.start(t);};
-const rawVoice=id=>cur.kit==='drum-machine'?VOICE[id]:SAMPLE[id]?playSample(id):(MV||(MV=makeVoices(ac,master,nbuf)))[id];
+/* The recorded bass is almost a pure ~72 Hz note, which phone speakers can't play. This layer adds what they can:
+   overtones (a saturated copy of the sample, kept to 140-900 Hz) and a short knock of the hand on the wood.
+   BASS_LAYER 0 = off, 1 = medium (about +6 dB above 300 Hz), 1.8 = strong (about +9 dB). */
+const BASS_LAYER=1;
+let thumpCurve=null;
+function thump(t,v){
+  if(!BASS_LAYER)return;
+  if(!thumpCurve){const n=2048;thumpCurve=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;thumpCurve[i]=Math.tanh(3*x+.4)-Math.tanh(.4);}}
+  const s=ac.createBufferSource(),ws=ac.createWaveShaper(),hp=ac.createBiquadFilter(),lp=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=SAMPLE.bass;ws.curve=thumpCurve;hp.type='highpass';hp.frequency.value=140;lp.type='lowpass';lp.frequency.value=900;g.gain.value=.3*BASS_LAYER*v;
+  s.connect(ws);ws.connect(hp);hp.connect(lp);lp.connect(g);g.connect(master);s.start(t);
+  const n=ac.createBufferSource(),bp=ac.createBiquadFilter(),ng=ac.createGain();
+  n.buffer=nbuf;bp.type='bandpass';bp.frequency.value=1100;bp.Q.value=1;
+  ng.gain.setValueAtTime(0,t);ng.gain.linearRampToValueAtTime(.25*BASS_LAYER*v,t+.002);ng.gain.setTargetAtTime(0,t+.002,.012);
+  n.connect(bp);bp.connect(ng);ng.connect(master);n.start(t,Math.random()*.5);n.stop(t+.1);
+}
+const playBass=(t,v)=>{playSample('bass')(t,v);thump(t,v);};
+const rawVoice=id=>cur.kit==='drum-machine'?VOICE[id]:SAMPLE[id]?(id==='bass'?playBass:playSample(id)):(MV||(MV=makeVoices(ac,master,nbuf)))[id];
 /* Ghosts are light taps: turned down in both sets (drum machine ghost to 60%, recorded ghost to 2/3). */
 const ROW_LEVEL={ghost:.6},CAJON_LEVEL={ghost:2/3};
 const voice=id=>{const f=rawVoice(id),k=(cur.kit==='drum-machine'?ROW_LEVEL:SAMPLE[id]?CAJON_LEVEL:{})[id]??1;return (t,v)=>f(t,v*k);};
