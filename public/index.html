@@ -312,7 +312,7 @@ function snap(){hist.push(JSON.stringify(cur));if(hist.length>60)hist.shift();}
 /* ---------- audio ---------- */
 let ac,master,nbuf;
 function initAudio(){
-  if(ac)return ac.state==='suspended'?ac.resume():null;
+  if(ac){if(ac.state==='suspended')ac.resume();loadSamples();return;}
   ac=new (window.AudioContext||window.webkitAudioContext)();
   const comp=ac.createDynamicsCompressor();comp.threshold.value=-10;comp.ratio.value=4;
   master=ac.createGain();master.gain.value=.8;master.connect(comp);comp.connect(ac.destination);
@@ -352,19 +352,23 @@ function makeVoices(ac,master,nbuf){
   };
 }
 let MV=null;
-/* Cajon set: recorded one-shots (see public/sounds/CREDITS.md), at their recorded relative levels.
-   Until they have loaded (or if loading fails) the fitted synth above plays instead. */
-const SAMPLE={};
+/* Cajon set: recorded one-shots (see public/sounds/CREDITS.md); Play waits briefly for them.
+   If they can't load, the fitted synth above plays instead and the next Play retries. */
+const SAMPLE={};let samplesP=null;
 function loadSamples(){
-  for(const id of ['bass','slap','ghost'])
-    fetch(`/sounds/${id}.wav`).then(r=>r.ok?r.arrayBuffer():Promise.reject(r.status))
-      .then(b=>ac.decodeAudioData(b)).then(buf=>{SAMPLE[id]=buf;}).catch(()=>{});
+  samplesP??=Promise.all(['bass','slap','ghost'].map(id=>
+    fetch(`/sounds/${id}.wav`).then(r=>{if(!r.ok)throw new Error(`${id}.wav: HTTP ${r.status}`);return r.arrayBuffer();})
+      .then(b=>ac.decodeAudioData(b)).then(buf=>{SAMPLE[id]=buf;})))
+    .catch(e=>{console.warn('Cajon samples did not load; using the synth.',e);samplesP=null;});
+  return samplesP;
 }
+/* Resolves once the samples are ready (or after 1.5 s), so a loop doesn't switch sound mid-bar. */
+const samplesReady=()=>cur.kit==='drum-machine'?null:Promise.race([loadSamples(),new Promise(r=>setTimeout(r,1500))]);
 const playSample=id=>(t,v)=>{const s=ac.createBufferSource(),g=ac.createGain();s.buffer=SAMPLE[id];g.gain.value=v;s.connect(g);g.connect(master);s.start(t);};
 const rawVoice=id=>cur.kit==='drum-machine'||id==='tone'?VOICE[id]:SAMPLE[id]?playSample(id):(MV||(MV=makeVoices(ac,master,nbuf)))[id];
-/* Ghosts are light taps: turned down in both sets (synth ghost to 60%, recorded ghost to 2/3). */
+/* Ghosts are light taps: turned down in both sets (drum machine ghost to 60%, recorded ghost to 2/3). */
 const ROW_LEVEL={ghost:.6},CAJON_LEVEL={ghost:2/3};
-const voice=id=>{const f=rawVoice(id),k=((cur.kit==='drum-machine'?ROW_LEVEL:CAJON_LEVEL)[id])??1;return (t,v)=>f(t,v*k);};
+const voice=id=>{const f=rawVoice(id),k=(cur.kit==='drum-machine'?ROW_LEVEL:SAMPLE[id]?CAJON_LEVEL:{})[id]??1;return (t,v)=>f(t,v*k);};
 function tick(t,down){osc(t,down?1800:1300,down?1700:1200,.18,.03,'square');}
 
 let playing=false,step=0,nextT=0,timer=0,queue=[],lastShown=-1;
@@ -403,8 +407,10 @@ function frame(){
   while(queue.length&&queue[0].t<=now)show(queue.shift().s);
   if(playing)requestAnimationFrame(frame);
 }
-function start(){
+async function start(){
   try{initAudio();}catch(e){$('copyMsg').textContent='Audio is not available in this browser.';return;}
+  await samplesReady();
+  if(playing)return;
   playing=true;step=0;queue=[];nextT=ac.currentTime+.06;
   schedule();timer=setInterval(schedule,25);requestAnimationFrame(frame);
   $('play').setAttribute('aria-label','Stop');$('playIcon').innerHTML='<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
@@ -413,7 +419,7 @@ function stop(){
   playing=false;clearInterval(timer);queue=[];show(-1);lastShown=-1;
   $('play').setAttribute('aria-label','Play');$('playIcon').innerHTML='<path d="M7 4.5v15l13-7.5z"/>';
 }
-function audition(id,v){try{initAudio();voice(id)(ac.currentTime+.01,v===2?1:.6);}catch(e){}}
+async function audition(id,v){try{initAudio();await samplesReady();voice(id)(ac.currentTime+.01,v===2?1:.6);}catch(e){}}
 
 /* ---------- events ---------- */
 gridEl.addEventListener('click',e=>{
