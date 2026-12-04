@@ -7,7 +7,7 @@ The groove grid (`public/index.html`) is a step sequencer with slap, ghost and b
 - Tap a cell once for a hit, twice for an accent, a third time to clear.
 - Tempo, swing, metronome click, undo, and four bar lengths (4/4 sixteenths, 4/4 eighths, 12/8, 12-count compás in eighths).
 - Presets: Backbeat, Rumba flamenca, Bulería, Festejo (simplified starting points).
-- A "Sound" switch picks between "Cajon" (synth fitted to a real cajon recording) and "Drum machine" (the original synth sounds).
+- A "Sound" switch picks between "Cajon" (recorded cajon one-shots, see [public/sounds/CREDITS.md](public/sounds/CREDITS.md)) and "Drum machine" (the original synth sounds).
 - Sign in with Google to save grooves with a name and an optional description (for example the YouTube link it came from), then open, update or delete them.
 - The same groove can't be saved twice (same pattern, bar length, tempo, swing and sound set, whatever the name). Saving a copy offers to rename the existing groove or keep it. Names are unique per person, ignoring case.
 
