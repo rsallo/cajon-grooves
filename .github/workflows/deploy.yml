@@ -1,0 +1,42 @@
+# Deploys the app to Cloudflare on every push to main (so on every merged PR),
+# the same as running `npm run db:migrate && npm run deploy` by hand.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   CLOUDFLARE_API_TOKEN   an API token allowed to edit Workers Scripts and D1
+#   CLOUDFLARE_ACCOUNT_ID  the Cloudflare account id
+# The Worker's own secrets (GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SESSION_SECRET)
+# stay on Cloudflare: `wrangler deploy` keeps them as they are.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one instead of cancelling it mid-migration.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: Apply D1 migrations
+        run: npm run db:migrate
+      - name: Deploy the Worker
+        run: npm run deploy
