@@ -70,4 +70,6 @@ For Google sign-in, create a separate OAuth client from kb's (same Google Cloud 
 
 ### Updates
 
-After merging changes: `npm run db:migrate` if there are new migrations, then `npm run deploy`.
+Merging to `main` deploys automatically: [.github/workflows/deploy.yml](.github/workflows/deploy.yml) runs the checks, applies new D1 migrations and deploys the Worker. It needs two repository secrets, `CLOUDFLARE_API_TOKEN` (a token with Workers Scripts: Edit and D1: Edit) and `CLOUDFLARE_ACCOUNT_ID`. You can also run it by hand from the Actions tab.
+
+To deploy from your own machine instead: `npm run db:migrate` if there are new migrations, then `npm run deploy`.
