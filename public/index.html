@@ -167,7 +167,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;color:inherit}
 <script>
 {
 const $=id=>document.getElementById(id);
-const ROWS=[{id:'slap',name:'Slap',hex:'#ff5d73'},{id:'ghost',name:'Ghost',hex:'#c9b79c'},{id:'bass',name:'Bass',hex:'#ff9a3c'}];
+const ROWS=[{id:'bass',name:'Bass',hex:'#ff9a3c'},{id:'ghost',name:'Ghost',hex:'#c9b79c'},{id:'slap',name:'Slap',hex:'#ff5d73'}];
 const BPM_MIN=40,BPM_MAX=300; /* same range as the server (src/groove.ts) */
 const clampBpm=v=>Math.min(BPM_MAX,Math.max(BPM_MIN,Math.round(+v||100)));
 

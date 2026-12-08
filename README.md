@@ -4,7 +4,7 @@ Create, play and save cajon grooves.
 
 The app (`public/index.html`) plays grooves first and edits them second. It is built for phones and works on desktop:
 
-- **Tracks** shows the groove on a wooden step grid with slap, ghost and bass rows. The playing step lights up, so you can see when each hit is due. Below it: one play/stop button, a 40–300 bpm slider, the metronome click and swing.
+- **Tracks** shows the groove on a wooden step grid with bass, ghost and slap rows. The playing step lights up, so you can see when each hit is due. Below it: one play/stop button, a 40–300 bpm slider, the metronome click and swing.
 - **Edit** makes the grid tappable: once for a hit, twice for an accent, a third time to clear. The bar length (4/4 sixteenths, 4/4 eighths, 12/8, 12-count compás) and swing sit above the grid. **Save ▾** updates your saved groove or saves it as a new one; presets and new grooves ask for a name. **Cancel** throws away unsaved edits. Ctrl+Z undoes on a keyboard.
 - **Grooves** lists New groove, the presets (Backbeat, Rumba flamenca, Pop rumba; simplified starting points) and your saved grooves. On desktop it is a sidebar.
 - A "Sound" switch picks between "Cajon" (recorded cajon one-shots, see [public/sounds/CREDITS.md](public/sounds/CREDITS.md)) and "Drum machine" (synthesized).
